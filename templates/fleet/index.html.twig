@@ -13,7 +13,7 @@
             <li><a class="company-card" href="{{ path('fleet_edit', {slug: company.slug, id: vehicle.id}) }}">
                 <span class="company-icon" aria-hidden="true">{{ vehicle.brand|first|upper }}</span>
                 <span class="company-label"><strong>{{ vehicle.name }}</strong><small>{{ vehicle.type }} · {{ vehicle.mode|capitalize }}</small></span>
-                <span class="role-pill">{{ vehicle.archived ? 'Archivé' : (vehicle.maintenance ? 'Maintenance' : (vehicle.published ? 'Publié' : 'Brouillon')) }}</span>
+                <span class="role-pill">{{ vehicle.archived ? 'Archivé' : (rented[vehicle.id]|default(false) ? 'En location' : (vehicle.maintenance ? 'Maintenance' : (vehicle.published ? 'Publié' : 'Brouillon'))) }}</span>
                 <span class="company-arrow" aria-hidden="true">↗</span>
             </a></li>
         {% else %}

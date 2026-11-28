@@ -179,6 +179,19 @@ class Vehicle
         $this->photos = [$photo, ...array_values(array_diff($this->photos, [$photo]))];
     }
 
+    public function movePhoto(string $photo, int $offset): void
+    {
+        $index = array_search($photo, $this->photos, true);
+        $target = $index === false ? false : $index + $offset;
+        if ($index === false || !is_int($target) || $target < 0 || $target >= count($this->photos)) {
+            throw new \DomainException('Cette photo ne peut pas être déplacée.');
+        }
+
+        $photos = $this->photos;
+        [$photos[$index], $photos[$target]] = [$photos[$target], $photos[$index]];
+        $this->photos = array_values($photos);
+    }
+
     public function publish(\DateTimeImmutable $now): void
     {
         if ($this->archived || $this->maintenance || $this->moderationHidden || $this->saleStatus === 'sold' || !$this->company->isPublicAt($now) || count($this->photos) < 3) {

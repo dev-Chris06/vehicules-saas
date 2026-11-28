@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Booking;
+use App\Entity\BookingStatus;
 use App\Entity\Company;
 use App\Entity\CompanyRole;
 use App\Entity\User;
@@ -34,8 +36,18 @@ final class FleetController extends AbstractController
     {
         $company = $this->company($user, $slug);
         $vehicles = $this->entityManager->getRepository(Vehicle::class)->findBy(['company' => $company], ['archived' => 'ASC', 'id' => 'DESC']);
+        $rentedIds = $this->entityManager->createQueryBuilder()
+            ->select('vehicle.id')
+            ->from(Booking::class, 'booking')
+            ->join('booking.vehicle', 'vehicle')
+            ->where('vehicle.company = :company AND booking.status = :ongoing')
+            ->setParameter('company', $company)
+            ->setParameter('ongoing', BookingStatus::Ongoing)
+            ->getQuery()
+            ->getSingleColumnResult();
+        $rented = array_fill_keys(array_map(intval(...), $rentedIds), true);
 
-        return $this->render('fleet/index.html.twig', ['company' => $company, 'vehicles' => $vehicles, 'editable' => $company->canPrepareFleetAt(new \DateTimeImmutable())]);
+        return $this->render('fleet/index.html.twig', ['company' => $company, 'vehicles' => $vehicles, 'rented' => $rented, 'editable' => $company->canPrepareFleetAt(new \DateTimeImmutable())]);
     }
 
     #[Route('/nouveau', name: 'fleet_create', methods: ['GET', 'POST'])]
@@ -163,6 +175,14 @@ final class FleetController extends AbstractController
                             $vehicle->removePhoto($photo);
                             $removed = $photo;
                         }
+                        break;
+                    case 'photo_up':
+                    case 'photo_down':
+                        $photo = $request->request->getString('photo');
+                        if (!in_array($photo, $vehicle->photos, true)) {
+                            throw new \DomainException('Cette photo ne fait pas partie du véhicule.');
+                        }
+                        $vehicle->movePhoto($photo, $action === 'photo_up' ? -1 : 1);
                         break;
                     case 'sale_status':
                         if (!$company->isPublicAt($now)) {

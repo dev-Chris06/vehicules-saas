@@ -53,6 +53,8 @@
                             {% if editable %}
                                 <form class="button-row" action="{{ action_url }}" method="post">
                                     <input type="hidden" name="_csrf_token" value="{{ action_token }}"><input type="hidden" name="photo" value="{{ photo }}">
+                                    {% if not loop.first %}<button class="button button-quiet" name="operation" value="photo_up" aria-label="Monter la photo {{ loop.index }}">↑</button>{% endif %}
+                                    {% if not loop.last %}<button class="button button-quiet" name="operation" value="photo_down" aria-label="Descendre la photo {{ loop.index }}">↓</button>{% endif %}
                                     {% if not loop.first %}<button class="button button-quiet" name="operation" value="cover">Mettre en couverture</button>{% endif %}
                                     <button class="button button-quiet" name="operation" value="remove">Retirer</button>
                                 </form>

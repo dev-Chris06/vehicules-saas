@@ -170,6 +170,8 @@ final class CompanyFleetBookingTest extends WebTestCase
             self::assertResponseStatusCodeSame(303);
             $departure = self::getContainer()->get(EntityManagerInterface::class)->getRepository(Inspection::class)->findOneBy(['booking' => $acceptedId, 'phase' => 'depart']);
             array_push($storedImages, ...$departure->photos);
+            $browser->request('GET', $companyUrl.'/parc');
+            self::assertSelectorTextContains('main', 'En location');
             $browser->request('GET', $companyUrl.'/reservations/'.$acceptedId.'/contrat');
             self::assertResponseHeaderSame('Content-Type', 'application/pdf');
             self::assertStringStartsWith('%PDF-', $browser->getResponse()->getContent());
