@@ -16,10 +16,17 @@ final class Notifications
     {
     }
 
-    public function toCompany(Company $company, string $key, string $subject, string $body, bool $alsoSms = true): void
-    {
+    /** @param list<CompanyRole> $roles */
+    public function toCompany(
+        Company $company,
+        string $key,
+        string $subject,
+        string $body,
+        bool $alsoSms = true,
+        array $roles = [CompanyRole::Owner, CompanyRole::Manager],
+    ): void {
         foreach ($this->memberships->forCompany($company) as $membership) {
-            if ($membership->role === CompanyRole::Owner) {
+            if (in_array($membership->role, $roles, true)) {
                 $this->toUser($membership->getMember(), $key, $subject, $body, $alsoSms);
             }
         }

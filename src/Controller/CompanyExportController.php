@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\AuditLog;
 use App\Entity\CompanyRole;
 use App\Entity\User;
 use App\Repository\MembershipRepository;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -17,7 +19,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class CompanyExportController extends AbstractController
 {
     #[Route('/entreprises/{slug}/export/{dataset}', name: 'company_export', requirements: ['dataset' => 'parc|reservations'], methods: ['GET'])]
-    public function export(string $slug, string $dataset, #[CurrentUser] User $user, MembershipRepository $memberships, Connection $connection): StreamedResponse
+    public function export(string $slug, string $dataset, #[CurrentUser] User $user, MembershipRepository $memberships, Connection $connection, EntityManagerInterface $manager): StreamedResponse
     {
         $membership = $memberships->forUserAndCompanySlug($user, $slug);
         if ($membership?->role !== CompanyRole::Owner) {
@@ -25,6 +27,8 @@ final class CompanyExportController extends AbstractController
         }
 
         $companyId = $membership->company->getId();
+        $manager->persist(new AuditLog($user, 'export_'.$dataset, 'company', (int) $companyId));
+        $manager->flush();
         $response = new StreamedResponse(static function () use ($connection, $companyId, $dataset): void {
             if ($dataset === 'parc') {
                 $headers = ['Marque', 'Modèle', 'Année', 'Immatriculation', 'Kilométrage', 'Mode', 'Tarif journalier', 'Prix de vente'];

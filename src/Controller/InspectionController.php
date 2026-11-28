@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Booking\RentalDates;
+use App\Entity\AuditLog;
 use App\Entity\Booking;
 use App\Entity\BookingStatus;
 use App\Entity\CompanyRole;
@@ -56,7 +57,7 @@ final class InspectionController extends AbstractController
 
             $files = [];
             try {
-                $this->entityManager->wrapInTransaction(function (EntityManagerInterface $manager) use ($booking, $membership, $phase, $request, &$files): void {
+                $this->entityManager->wrapInTransaction(function (EntityManagerInterface $manager) use ($booking, $membership, $phase, $request, $user, &$files): void {
                     $manager->refresh($booking->vehicle->company, LockMode::PESSIMISTIC_READ);
                     $manager->refresh($booking->vehicle, LockMode::PESSIMISTIC_WRITE);
                     $manager->refresh($booking, LockMode::PESSIMISTIC_WRITE);
@@ -95,6 +96,7 @@ final class InspectionController extends AbstractController
                     ] : null;
 
                     $manager->persist(new Inspection($booking, $phase, $mileage, $fuel, $notes, $files, $contract));
+                    $manager->persist(new AuditLog($user, 'inspection_'.$phase, 'booking', (int) $booking->getId()));
                     $booking->respond($phase === 'depart' ? BookingStatus::Ongoing : BookingStatus::Completed, '', new \DateTimeImmutable());
                     if ($phase === 'retour' && $booking->client !== null) {
                         $this->notifications->toUser(

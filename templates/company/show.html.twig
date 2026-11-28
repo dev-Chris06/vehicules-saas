@@ -12,9 +12,6 @@
     </header>
     {{ include('booking/_flashes.html.twig') }}
     {% set status = membership.company.accessStatusAt(date()) %}
-    {% if status == 'expired' %}<p class="notice notice-error">Accès restreint. L’entreprise pourra retrouver ses annonces et ses outils après validation d’un paiement.</p>{% endif %}
-    {% if membership.company.isAccessEndingSoon(date()) %}<p class="notice">L’accès arrive à échéance dans les sept prochains jours.</p>{% endif %}
-    {% if status == 'suspended' %}<p class="notice notice-error">{{ membership.company.suspensionReason }}</p>{% endif %}
     <div class="workspace-shortcuts">
         <a class="workspace-shortcut workspace-shortcut-featured" href="{{ path('booking_company', {slug: membership.company.slug}) }}" data-reveal>
             <div><strong>{{ membership.role.value == 'agent' ? 'Départs et retours' : 'Réservations' }}</strong><small>{{ membership.role.value == 'agent' ? 'États des lieux du jour' : 'Demandes et échéances' }}</small></div><span aria-hidden="true">↗</span>

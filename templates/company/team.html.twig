@@ -14,7 +14,7 @@
                 {% if active and member.role.value != 'owner' %}
                     <form method="post" action="{{ path('team_remove', {slug: company.slug, id: member.id}) }}">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('team_remove_' ~ member.id) }}">
-                        <button class="button button-quiet">Retirer l’accès</button>
+                        <button class="button button-quiet" data-confirm="Retirer l’accès de ce membre à l’entreprise ?">Retirer l’accès</button>
                     </form>
                 {% endif %}
             </li>{% endfor %}

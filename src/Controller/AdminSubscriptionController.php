@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\AuditLog;
 use App\Entity\Company;
+use App\Entity\CompanyRole;
 use App\Entity\SubscriptionPayment;
 use App\Entity\SubscriptionSettings;
 use App\Entity\User;
@@ -24,12 +25,19 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class AdminSubscriptionController extends AbstractController
 {
     #[Route('', name: 'admin_subscriptions', methods: ['GET'])]
-    public function index(EntityManagerInterface $manager): Response
+    public function index(Request $request, EntityManagerInterface $manager): Response
     {
+        $page = max(1, min(10_000, $request->query->getInt('page', 1)));
+        $perPage = 20;
+        $repository = $manager->getRepository(Company::class);
         $payments = $manager->getRepository(SubscriptionPayment::class)->findBy(['status' => 'pending'], ['id' => 'ASC']);
-        $companies = $manager->getRepository(Company::class)->findBy([], ['name' => 'ASC']);
+        $companies = $repository->findBy([], ['name' => 'ASC'], $perPage, ($page - 1) * $perPage);
+        $companyTotal = $repository->count([]);
 
-        return $this->render('admin/subscriptions.html.twig', compact('payments', 'companies'));
+        return $this->render('admin/subscriptions.html.twig', [
+            'payments' => $payments, 'companies' => $companies,
+            'page' => $page, 'pages' => max(1, (int) ceil($companyTotal / $perPage)), 'companyTotal' => $companyTotal,
+        ]);
     }
 
     #[Route('/parametres', name: 'admin_subscription_settings', methods: ['GET', 'POST'])]
@@ -99,6 +107,7 @@ final class AdminSubscriptionController extends AbstractController
                     $payment->status === 'approved'
                         ? 'Ton paiement est validé. Le reçu PDF est disponible dans Mon abonnement.'
                         : 'Ton paiement a été rejeté. Le motif est disponible dans Mon abonnement.',
+                    roles: [CompanyRole::Owner],
                 );
                 $em->persist(new AuditLog($user, 'payment_'.$payment->status, 'subscription_payment', $payment->getId()));
             });

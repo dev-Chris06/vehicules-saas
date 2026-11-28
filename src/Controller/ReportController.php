@@ -70,11 +70,48 @@ final class ReportController extends AbstractController
     }
 
     #[Route('/administration/signalements', name: 'admin_reports', methods: ['GET'])]
-    public function admin(): Response
+    public function admin(Request $request): Response
     {
-        $reports = $this->manager->getRepository(Report::class)->findBy([], ['id' => 'DESC']);
+        $page = max(1, min(10_000, $request->query->getInt('page', 1)));
+        $perPage = 20;
+        $repository = $this->manager->getRepository(Report::class);
+        $reports = $repository->findBy([], ['id' => 'DESC'], $perPage, ($page - 1) * $perPage);
+        $total = $repository->count([]);
 
-        return $this->render('admin/reports.html.twig', compact('reports'));
+        return $this->render('admin/reports.html.twig', [
+            'reports' => $reports, 'page' => $page, 'pages' => max(1, (int) ceil($total / $perPage)), 'total' => $total,
+        ]);
+    }
+
+    #[Route('/administration/signalements/{id}/retablir', name: 'admin_report_restore', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function restore(int $id, Request $request, #[CurrentUser] User $user): Response
+    {
+        if (!$this->isCsrfTokenValid('restore_report_'.$id, $request->request->getString('_csrf_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        try {
+            $this->manager->wrapInTransaction(function (EntityManagerInterface $manager) use ($id, $user): void {
+                $report = $manager->find(Report::class, $id, LockMode::PESSIMISTIC_WRITE) ?? throw $this->createNotFoundException();
+                $target = $this->findTarget($report->targetKey);
+                if ($report->status !== 'hidden' || $target === null || $target instanceof Booking) {
+                    throw new \DomainException('Ce signalement ne peut pas être restauré.');
+                }
+
+                $manager->refresh($target, LockMode::PESSIMISTIC_WRITE);
+                if ($target instanceof Vehicle) {
+                    $target->restoreFromModeration();
+                } else {
+                    $target->moderate(true);
+                }
+                $manager->persist(new AuditLog($user, 'report_restored', 'report', $id));
+            });
+            $this->addFlash('notice', 'Le contenu a été rétabli. L’entreprise doit le republier si nécessaire.');
+        } catch (\DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+        }
+
+        return $this->redirectToRoute('admin_reports', status: 303);
     }
 
     #[Route('/administration/signalements/{id}', name: 'admin_report_close', requirements: ['id' => '\d+'], methods: ['POST'])]

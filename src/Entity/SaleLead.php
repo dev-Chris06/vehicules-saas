@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-#[ORM\UniqueConstraint(name: 'uniq_sale_lead_client_vehicle', columns: ['client_id', 'vehicle_id'])]
+#[ORM\Index(name: 'idx_sale_lead_client_vehicle_created', columns: ['client_id', 'vehicle_id', 'created_at'])]
 class SaleLead
 {
     #[ORM\Id]

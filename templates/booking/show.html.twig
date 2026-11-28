@@ -1,0 +1,91 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Réservation · {{ booking.vehicle.name }}{% endblock %}
+{% block workspace %}
+    {% set slug = membership.company.slug %}
+    {% set routeParams = {slug: slug, id: booking.id} %}
+    {% set status = booking.status.value %}
+    {% set agent = membership.role.value == 'agent' %}
+    <a class="back-link" href="{{ path('booking_company', {slug: slug}) }}">← Réservations</a>
+    <header class="page-heading" data-motion="intro">
+        <div>
+            <h1>{{ booking.vehicle.name }} · {{ booking.clientLabel }}</h1>
+            <p>{{ booking.startsOn|date('d/m/Y') }} → {{ booking.endsOn|date('d/m/Y') }} · {{ status == 'sent' ? 'À traiter' : booking.status.label }}</p>
+        </div>
+        {% if booking.estimatedPrice is not null %}<span class="role-pill">{{ booking.estimatedPrice|number_format(0, ',', ' ') }} FCFA</span>{% endif %}
+    </header>
+    {{ include('booking/_flashes.html.twig') }}
+
+    <div class="button-row">
+        {% if status == 'sent' and not agent and active %}
+            <form method="post" action="{{ path('booking_update', routeParams) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking_update_' ~ booking.id) }}">
+                <button class="button button-primary" name="operation" value="accepted">Accepter la demande</button>
+            </form>
+            <form method="post" action="{{ path('booking_update', routeParams) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking_update_' ~ booking.id) }}">
+                <button class="button button-quiet" name="operation" value="rejected">Refuser</button>
+            </form>
+        {% endif %}
+        {% if status == 'accepted' and booking.startsOn|date('Y-m-d') <= today %}
+            <a class="button button-primary" href="{{ path('inspection_form', routeParams|merge({phase: 'depart'})) }}">{{ departure ? 'Voir l’état des lieux de départ' : 'État des lieux de départ' }}</a>
+        {% elseif status == 'ongoing' %}
+            <a class="button button-primary" href="{{ path('inspection_form', routeParams|merge({phase: 'retour'})) }}">{{ arrival ? 'Voir l’état des lieux de retour' : 'État des lieux de retour' }}</a>
+        {% endif %}
+        {% if departure and not agent %}
+            <a class="button button-quiet" href="{{ path('inspection_company_contract', routeParams) }}">Contrat PDF</a>
+        {% endif %}
+        {% if not agent and booking.client and status in ['accepted', 'ongoing', 'completed'] %}
+            <a class="button button-quiet" href="{{ path('company_booking_documents', routeParams) }}">Documents du client{% if documents %} ({{ documents }}){% endif %}</a>
+        {% endif %}
+        <a class="button button-quiet" href="{{ path('report_submit', {type: 'booking', id: booking.id}) }}">Signaler un litige</a>
+    </div>
+
+    <div class="detail-grid">
+        <section class="panel">
+            <h2>Demande</h2>
+            <dl class="data-list">
+                <div><dt>Client</dt><dd>{{ booking.clientLabel }}{% if booking.client %} · {{ booking.client.phone }}{% endif %}</dd></div>
+                <div><dt>Période</dt><dd>{{ booking.startsOn|date('d/m/Y') }} → {{ booking.endsOn|date('d/m/Y') }}</dd></div>
+                <div><dt>Statut</dt><dd>{{ status == 'sent' ? 'À traiter' : booking.status.label }}</dd></div>
+                {% if booking.estimatedPrice is not null %}<div><dt>Estimation</dt><dd>{{ booking.estimatedPrice|number_format(0, ',', ' ') }} FCFA</dd></div>{% endif %}
+                {% if booking.expiresAt and status == 'sent' %}<div><dt>Échéance</dt><dd>{{ booking.expiresAt|date('d/m/Y à H:i', 'Africa/Porto-Novo') }}</dd></div>{% endif %}
+                {% if booking.reason %}<div><dt>Motif</dt><dd>{{ booking.reason }}</dd></div>{% endif %}
+            </dl>
+        </section>
+
+        {% if departure and arrival %}
+            <section class="panel">
+                <h2>Comparaison des états des lieux</h2>
+                <dl class="data-list">
+                    <div><dt>Kilométrage parcouru</dt><dd>{{ (arrival.mileage - departure.mileage)|number_format(0, ',', ' ') }} km</dd></div>
+                    <div><dt>Carburant au départ</dt><dd>{{ departure.fuel }} %</dd></div>
+                    <div><dt>Carburant au retour</dt><dd>{{ arrival.fuel }} %</dd></div>
+                    <div><dt>Écart de carburant</dt><dd>{{ arrival.fuel - departure.fuel }} points</dd></div>
+                </dl>
+                {% if departure.notes or arrival.notes %}
+                    <p class="muted">Départ : {{ departure.notes ?: 'aucune remarque' }}<br>Retour : {{ arrival.notes ?: 'aucune remarque' }}</p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+
+    <div class="detail-grid">
+        {% for inspection in [departure, arrival] %}
+            {% if inspection %}
+                <section class="panel">
+                    <h2>{{ inspection.phase == 'depart' ? 'État des lieux de départ' : 'État des lieux de retour' }}</h2>
+                    <dl class="data-list">
+                        <div><dt>Kilométrage</dt><dd>{{ inspection.mileage|number_format(0, ',', ' ') }} km</dd></div>
+                        <div><dt>Carburant</dt><dd>{{ inspection.fuel }} %</dd></div>
+                        {% if inspection.notes %}<div><dt>Remarques</dt><dd>{{ inspection.notes }}</dd></div>{% endif %}
+                    </dl>
+                    <div class="fleet-photos">
+                        {% for photo in inspection.photos %}
+                            <div class="photo-tile"><img loading="lazy" src="{{ path('inspection_photo', routeParams|merge({phase: inspection.phase, name: photo})) }}" alt="Photo {{ loop.index }} de l’état des lieux {{ inspection.phase == 'depart' ? 'de départ' : 'de retour' }}"></div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}

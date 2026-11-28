@@ -161,6 +161,10 @@ final class CompanyFleetBookingTest extends WebTestCase
                 'SELECT id FROM vehicle_booking WHERE vehicle_id = ? AND status = ?',
                 [$vehicleId, BookingStatus::Accepted->value],
             );
+            self::assertGreaterThanOrEqual(1, (int) $connection->fetchOne(
+                "SELECT COUNT(*) FROM audit_log WHERE action = 'booking_accepted' AND entity = 'booking' AND entity_id = ?",
+                [$acceptedId],
+            ));
             $inspectionUrl = $companyUrl.'/reservations/'.$acceptedId.'/etat-des-lieux/';
             $browser->request('GET', $inspectionUrl.'depart');
             $form = $browser->getCrawler()->selectButton('Enregistrer l’état des lieux')->form(['mileage' => '30000', 'fuel' => '80', 'price' => '70000']);
@@ -181,6 +185,7 @@ final class CompanyFleetBookingTest extends WebTestCase
             self::assertResponseStatusCodeSame(404);
             $browser->request('GET', $vehicleUrl);
             self::assertSelectorTextContains('main', 'lecture seule');
+            self::assertSelectorTextContains('.notice', 'Accès restreint');
             $browser->request('GET', $inspectionUrl.'retour');
             $form = $browser->getCrawler()->selectButton('Enregistrer l’état des lieux')->form(['mileage' => '30400', 'fuel' => '55']);
             $browser->request('POST', $form->getUri(), $form->getPhpValues(), ['photos' => [
@@ -189,6 +194,12 @@ final class CompanyFleetBookingTest extends WebTestCase
             self::assertResponseStatusCodeSame(303);
             $returned = self::getContainer()->get(EntityManagerInterface::class)->getRepository(Inspection::class)->findOneBy(['booking' => $acceptedId, 'phase' => 'retour']);
             array_push($storedImages, ...$returned->photos);
+
+            $browser->request('GET', $companyUrl.'/reservations/'.$acceptedId);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('main', 'Comparaison des états des lieux');
+            self::assertSelectorTextContains('main', '400 km');
+            self::assertSelectorTextContains('main', 'Écart de carburant');
 
             $browser->loginUser($admin);
             $browser->request('GET', '/administration/abonnements/parametres');

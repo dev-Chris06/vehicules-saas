@@ -25,6 +25,18 @@
     <div class="{{ scoped ? 'operations-shell' : 'workspace-shell' }}">
         {% if companyMember %}{{ include('company/_context-nav.html.twig', {membership: companyMember}) }}{% elseif adminArea %}{{ include('admin/_context-nav.html.twig') }}{% endif %}
         <main id="contenu" class="workspace-main {{ scoped ? 'operations-main' : '' }}">
+            {% if companyMember and not adminArea %}
+                {% set subscriptionCompany = companyMember.company %}
+                {% set subscriptionStatus = subscriptionCompany.accessStatusAt(date()) %}
+                {% if subscriptionStatus == 'suspended' %}
+                    <p class="notice notice-error" role="status"><strong>Accès suspendu.</strong> {{ subscriptionCompany.suspensionReason }}{% if companyMember.role.value == 'owner' %} <a href="{{ path('subscription_index', {slug: subscriptionCompany.slug}) }}">Voir Mon abonnement</a>{% endif %}</p>
+                {% elseif subscriptionStatus == 'expired' %}
+                    <p class="notice notice-error" role="status"><strong>Accès restreint.</strong> Les annonces et les nouvelles demandes sont suspendues.{% if companyMember.role.value == 'owner' %} <a href="{{ path('subscription_index', {slug: subscriptionCompany.slug}) }}">Renouveler l’abonnement</a>{% endif %}</p>
+                {% elseif subscriptionCompany.isAccessEndingSoon(date()) and subscriptionCompany.accessEndsAt %}
+                    {% set subscriptionEnd = subscriptionCompany.accessEndsAt|date_modify('-1 day') %}
+                    <p class="notice" role="status"><strong>{{ subscriptionCompany.paidUntil ? 'Abonnement' : 'Essai' }} jusqu’au {{ subscriptionEnd|date('d/m/Y', 'Africa/Porto-Novo') }}.</strong> Pense à renouveler pour conserver la visibilité de tes annonces.{% if companyMember.role.value == 'owner' %} <a href="{{ path('subscription_index', {slug: subscriptionCompany.slug}) }}">Gérer Mon abonnement</a>{% endif %}</p>
+                {% endif %}
+            {% endif %}
             {% block workspace %}{% endblock %}
         </main>
     </div>

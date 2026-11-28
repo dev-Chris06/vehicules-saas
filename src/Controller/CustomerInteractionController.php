@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\AuditLog;
 use App\Entity\Booking;
 use App\Entity\BookingStatus;
 use App\Entity\CompanyRole;
@@ -24,6 +25,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 final class CustomerInteractionController extends AbstractController
 {
+    private const SALE_LEAD_DAILY_LIMIT = 3;
+
     public function __construct(private readonly EntityManagerInterface $manager, private readonly MembershipRepository $memberships)
     {
     }
@@ -36,8 +39,10 @@ final class CustomerInteractionController extends AbstractController
             throw $this->createNotFoundException();
         }
         $error = null;
+        $recentCount = $this->recentLeadCount($user, $vehicle);
+        $limitReached = $recentCount >= self::SALE_LEAD_DAILY_LIMIT;
         $shown = $this->manager->getRepository(SaleLead::class)->findOneBy(['client' => $user, 'vehicle' => $vehicle]) !== null;
-        if ($request->isMethod('POST')) {
+        if ($request->isMethod('POST') && !$limitReached) {
             if (!$this->isCsrfTokenValid('sale_'.$id, $request->request->getString('_csrf_token'))) {
                 throw $this->createAccessDeniedException();
             }
@@ -46,6 +51,9 @@ final class CustomerInteractionController extends AbstractController
                 $this->manager->wrapInTransaction(function (EntityManagerInterface $em) use ($user, $vehicle, $request, $notifications): void {
                     $em->refresh($vehicle->company, LockMode::PESSIMISTIC_READ);
                     $em->refresh($vehicle, LockMode::PESSIMISTIC_WRITE);
+                    if ($this->recentLeadCount($user, $vehicle) >= self::SALE_LEAD_DAILY_LIMIT) {
+                        throw new \DomainException('Tu as atteint la limite de trois messages par jour pour ce véhicule.');
+                    }
                     $lead = new SaleLead($vehicle, $user, trim($request->request->getString('message')));
                     $em->persist($lead);
                     $em->flush();
@@ -53,14 +61,33 @@ final class CustomerInteractionController extends AbstractController
                 });
 
                 return $this->redirectToRoute('sale_request', ['id' => $id], 303);
-            } catch (UniqueConstraintViolationException) {
-                return $this->redirectToRoute('sale_request', ['id' => $id], 303);
             } catch (\DomainException $exception) {
                 $error = $exception->getMessage();
             }
+        } elseif ($request->isMethod('POST')) {
+            $error = 'Tu as atteint la limite de trois messages par jour pour ce véhicule.';
         }
 
-        return $this->render('catalog/sale-request.html.twig', compact('vehicle', 'error', 'shown'));
+        $recentCount = $this->recentLeadCount($user, $vehicle);
+        $limitReached = $recentCount >= self::SALE_LEAD_DAILY_LIMIT;
+
+        return $this->render('catalog/sale-request.html.twig', [
+            'vehicle' => $vehicle, 'error' => $error, 'shown' => $shown,
+            'recentCount' => $recentCount, 'limitReached' => $limitReached, 'limit' => self::SALE_LEAD_DAILY_LIMIT,
+        ]);
+    }
+
+    private function recentLeadCount(User $user, Vehicle $vehicle): int
+    {
+        return (int) $this->manager->createQueryBuilder()
+            ->select('COUNT(lead.id)')
+            ->from(SaleLead::class, 'lead')
+            ->where('lead.client = :client AND lead.vehicle = :vehicle AND lead.createdAt > :since')
+            ->setParameter('client', $user)
+            ->setParameter('vehicle', $vehicle)
+            ->setParameter('since', new \DateTimeImmutable('-24 hours'))
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     #[Route('/entreprises/{slug}/ventes', name: 'sale_leads', methods: ['GET'])]
@@ -110,15 +137,21 @@ final class CustomerInteractionController extends AbstractController
     }
 
     #[Route('/administration/avis', name: 'admin_reviews', methods: ['GET'])]
-    public function reviews(): Response
+    public function reviews(Request $request): Response
     {
-        $reviews = $this->manager->getRepository(Review::class)->findBy([], ['moderated' => 'ASC', 'id' => 'DESC']);
+        $page = max(1, min(10_000, $request->query->getInt('page', 1)));
+        $perPage = 20;
+        $repository = $this->manager->getRepository(Review::class);
+        $reviews = $repository->findBy([], ['moderated' => 'ASC', 'id' => 'DESC'], $perPage, ($page - 1) * $perPage);
+        $total = $repository->count([]);
 
-        return $this->render('admin/reviews.html.twig', compact('reviews'));
+        return $this->render('admin/reviews.html.twig', [
+            'reviews' => $reviews, 'page' => $page, 'pages' => max(1, (int) ceil($total / $perPage)), 'total' => $total,
+        ]);
     }
 
     #[Route('/administration/avis/{id}', name: 'admin_review_moderate', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function moderate(int $id, Request $request): Response
+    public function moderate(int $id, Request $request, #[CurrentUser] User $user): Response
     {
         $decision = $request->request->getString('decision');
         if (!in_array($decision, ['publish', 'hide'], true) || !$this->isCsrfTokenValid('mod_review_'.$id, $request->request->getString('_csrf_token'))) {
@@ -126,6 +159,7 @@ final class CustomerInteractionController extends AbstractController
         }
         $review = $this->manager->find(Review::class, $id) ?? throw $this->createNotFoundException();
         $review->moderate($decision === 'publish');
+        $this->manager->persist(new AuditLog($user, 'review_'.$decision, 'review', $id));
         $this->manager->flush();
 
         return $this->redirectToRoute('admin_reviews', status: 303);

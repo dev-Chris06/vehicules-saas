@@ -19,7 +19,7 @@
             {% else %}<p class="empty-state">Aucun paiement à vérifier.</p>{% endfor %}
         </div>
         <div class="review-list">
-            <h2 class="section-banner">Accès des entreprises <span>{{ companies|length }}</span></h2>
+            <h2 class="section-banner">Accès des entreprises <span>{{ companyTotal }}</span></h2>
             {% for company in companies %}
                 <form class="panel form-stack" method="post" action="{{ path('admin_company_access', {id: company.id}) }}">
                     {% set status = company.accessStatusAt(date()) %}
@@ -44,6 +44,13 @@
                     </form>
                 {% endif %}
             {% else %}<p class="empty-state">Aucune entreprise enregistrée.</p>{% endfor %}
+            {% if pages > 1 %}
+                <nav class="button-row pagination" aria-label="Pages des entreprises">
+                    {% if page > 1 %}<a class="button button-quiet" href="{{ path('admin_subscriptions', {page: page - 1}) }}">← Précédente</a>{% endif %}
+                    <span class="muted">Page {{ page }} / {{ pages }}</span>
+                    {% if page < pages %}<a class="button button-quiet" href="{{ path('admin_subscriptions', {page: page + 1}) }}">Suivante →</a>{% endif %}
+                </nav>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

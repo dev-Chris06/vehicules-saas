@@ -13,6 +13,14 @@ if ('IntersectionObserver' in window && motionEnabled()) {
 }
 
 document.addEventListener('submit', (event) => {
+    const message = event.submitter?.dataset.confirm ?? event.target.closest('form[data-confirm]')?.dataset.confirm;
+    if (message && !window.confirm(message)) {
+        event.preventDefault();
+        return;
+    }
+}, true);
+
+document.addEventListener('submit', (event) => {
     const button = event.submitter;
     if (!event.defaultPrevented && button?.matches('.button')) {
         button.setAttribute('data-submit-feedback', '');

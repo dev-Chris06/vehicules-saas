@@ -13,4 +13,11 @@
             </form>
         {% else %}<p class="empty-state">Aucun avis enregistré.</p>{% endfor %}
     </div>
+    {% if pages > 1 %}
+        <nav class="button-row pagination" aria-label="Pages des avis">
+            {% if page > 1 %}<a class="button button-quiet" href="{{ path('admin_reviews', {page: page - 1}) }}">← Précédente</a>{% endif %}
+            <span class="muted">Page {{ page }} / {{ pages }} · {{ total }} avis</span>
+            {% if page < pages %}<a class="button button-quiet" href="{{ path('admin_reviews', {page: page + 1}) }}">Suivante →</a>{% endif %}
+        </nav>
+    {% endif %}
 {% endblock %}

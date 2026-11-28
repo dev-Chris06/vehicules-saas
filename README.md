@@ -1,7 +1,5 @@
 # Plateforme de location et de vente de véhicules
 
-[![CI](https://github.com/dev-Chris06/vehicules-saas/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-Chris06/vehicules-saas/actions/workflows/ci.yml)
-
 Cette plateforme permet aux entreprises de Cotonou et d’Abomey-Calavi de publier leurs voitures et motos, gérer leur parc et leur calendrier, recevoir des demandes de réservation ou d’achat, et produire des contrats de location et des états des lieux. Les clients et les entreprises règlent la location ou la vente directement entre eux. Le paiement traité par la plateforme concerne uniquement l’abonnement des entreprises, validé manuellement après règlement par mobile money.
 
 L’application utilise Symfony 7.4 LTS, Doctrine ORM, PostgreSQL et Twig. Le point d’entrée web est `public/index.php`. [Cahier des charges v1.2](cahier-des-charges-saas-vehicules-v1.2.md)
@@ -108,7 +106,7 @@ php vendor/bin/phpunit
 
 ## Exploitation
 
-Le dépôt fournit trois commandes à raccorder à l’ordonnanceur de l’hébergement. Planifie l’expiration des demandes et le traitement de la file régulièrement, par exemple chaque minute. Planifie les rappels chaque matin à l’heure du Bénin. Les dates d’expiration des abonnements sont évaluées par l’application.
+Le dépôt fournit les commandes à raccorder à l’ordonnanceur de l’hébergement. Un exemple complet est fourni dans [`deploy/crontab.example`](deploy/crontab.example) : expiration et file chaque minute, rappels le matin à l’heure du Bénin, purges quotidiennes, puis contrôle de santé toutes les quinze minutes. `app:health` retourne un code d’erreur si la base est inaccessible ou si des demandes expirées ou des notifications attendent depuis trop longtemps ; fais remonter ce code à la supervision pour être alerté d’un ordonnanceur interrompu.
 
 ```sh
 php bin/console app:bookings:expire
@@ -122,6 +120,41 @@ Planifie aussi la purge quotidienne des pièces clients. Les documents déposés
 php bin/console app:documents:purge
 ```
 
+La conservation des entreprises suit la même durée. Les deux commandes suivantes fonctionnent en simulation par défaut ; `--apply` exécute réellement l’opération. La première supprime les pièces d’identité d’une entreprise refusée ou dont l’accès est terminé depuis plus de douze mois. La seconde anonymise les entreprises expirées depuis plus de douze mois : nom, contacts, description, logo, identifiant fiscal, pièces et contrats sont neutralisés, tandis que les paiements et l’historique comptable sont conservés. Une entreprise suspendue ou ayant un paiement en attente n’est jamais traitée automatiquement.
+
+```sh
+php bin/console app:companies:purge-documents --apply
+php bin/console app:companies:anonymize --apply
+```
+
 Pour une mise en service, utilise un serveur web pointant vers `public/` sous HTTPS et configure `APP_ENV=prod`, `APP_DEBUG=0`, un `APP_SECRET` propre à l’environnement, `DEFAULT_URI` et la base de production. L’application refuse de démarrer en production avec un `APP_SECRET` vide. Renseigne aussi `TRUSTED_HOSTS` avec les domaines réels, séparés par des virgules (par exemple `vehicules.bj,www.vehicules.bj`) : les autres domaines sont rejetés. Si un proxy inverse termine le HTTPS, indique ses adresses IP ou plages CIDR dans `TRUSTED_PROXIES`. Configure `MAILER_DSN`, `MAIL_FROM`, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et `TWILIO_MESSAGING_SERVICE_SID` pour les vérifications et notifications réelles.
 
-Le stockage local se trouve dans `var/private`. Pour un stockage objet privé, configure `S3_BUCKET`, `S3_REGION` et les identifiants AWS, puis `S3_ENDPOINT` et `S3_PATH_STYLE` si le fournisseur compatible S3 le demande. Prévois la sauvegarde et la restauration de la base et des fichiers. Avant de collecter des pièces réelles, valide le modèle de contrat et la politique de conservation. Le code actuel ne fournit pas de purge automatique des pièces client.
+Pour vérifier un envoi réel avant d’ouvrir aux entreprises, utilise la commande de test avec un numéro ou une adresse que tu contrôles. Elle appelle le prestataire même en développement, contrairement au parcours d’inscription qui affiche le code localement.
+
+```sh
+php bin/console app:messaging:test +22901XXXXXXXX --channel=sms
+php bin/console app:messaging:test toi@example.com --channel=email --subject="Test de la plateforme"
+```
+
+Un échec affiche le motif renvoyé par la configuration (identifiants Twilio, numéro expéditeur, `MAILER_DSN` ou `MAIL_FROM`).
+
+Renseigne aussi les variables des pages légales avant l’ouverture : `LEGAL_PLATFORM_NAME` (nom public), `LEGAL_PUBLISHER` (éditeur), `LEGAL_ADDRESS`, `LEGAL_EMAIL`, `LEGAL_HOST` et `LEGAL_HOST_ADDRESS`. Les pages `/conditions-generales`, `/confidentialite` et `/mentions-legales` sont publiques et liées depuis le pied de page et l’inscription. Les textes fournis sont des modèles à faire valider par un juriste.
+
+### Sauvegarde et restauration
+
+`deploy/backup.sh` sauvegarde la base PostgreSQL au format personnalisé et le stockage privé local `var/private` dans `var/backups`, avec un manifeste SHA-256. Il conserve quatorze jours par défaut. `deploy/restore.sh` vérifie le manifeste, demande une confirmation, restaure la base et les fichiers, puis vide le cache.
+
+```sh
+./deploy/backup.sh
+./deploy/restore.sh 20261128T120000Z
+```
+
+Les deux scripts lisent `DATABASE_URL` depuis l’environnement ou `.env.local`. Une variable déjà exportée prime sur les fichiers `.env`. Si `pg_dump` et `pg_restore` ne sont pas dans le `PATH`, renseigne `PG_BIN` avec le dossier des binaires PostgreSQL. La restauration remplace la base cible : arrête l’application et sauvegarde l’état courant avant de l’exécuter. `--database-only` restaure uniquement la base ; `--yes` supprime la confirmation interactive.
+
+Teste la restauration sur une base de recette avant chaque mise en production. Si les fichiers privés sont stockés sur S3, sauvegarde aussi le bucket : ces scripts ne couvrent que le stockage local.
+
+## Licence et sécurité
+
+Le code est propriétaire, tous droits réservés : voir [LICENSE](LICENSE). Une faille doit être signalée selon [SECURITY.md](SECURITY.md), jamais dans une issue publique.
+
+Le stockage local se trouve dans `var/private`. Pour un stockage objet privé, configure `S3_BUCKET`, `S3_REGION` et les identifiants AWS, puis `S3_ENDPOINT` et `S3_PATH_STYLE` si le fournisseur compatible S3 le demande. Avant de collecter des pièces réelles, valide le modèle de contrat, les pages légales et la politique de conservation avec un juriste.

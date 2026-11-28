@@ -34,7 +34,7 @@ class Inspection
         #[ORM\Column(type: Types::JSON)]
         public readonly array $photos,
         #[ORM\Column(type: Types::JSON, nullable: true)]
-        public readonly ?array $contract,
+        public private(set) ?array $contract,
     ) {
         if (!in_array($phase, ['depart', 'retour'], true) || $mileage < 0 || $mileage > 10_000_000 || $fuel < 0 || $fuel > 100
             || mb_strlen($notes) > 2000 || $photos === [] || count($photos) > 5) {
@@ -42,5 +42,21 @@ class Inspection
         }
 
         $this->recordedAt = new \DateTimeImmutable();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function anonymizeContract(): void
+    {
+        if ($this->contract === null) {
+            return;
+        }
+
+        $this->contract['client'] = 'Client anonymisé';
+        $this->contract['company'] = 'Entreprise anonymisée';
+        unset($this->contract['plate']);
     }
 }

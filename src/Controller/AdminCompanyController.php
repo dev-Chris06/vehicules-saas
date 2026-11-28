@@ -22,11 +22,17 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class AdminCompanyController extends AbstractController
 {
     #[Route('', name: 'admin_companies', methods: ['GET'])]
-    public function index(EntityManagerInterface $entityManager): Response
+    public function index(Request $request, EntityManagerInterface $entityManager): Response
     {
-        $companies = $entityManager->getRepository(Company::class)->findBy(['status' => CompanyStatus::Pending], ['id' => 'DESC']);
+        $page = max(1, min(10_000, $request->query->getInt('page', 1)));
+        $perPage = 20;
+        $repository = $entityManager->getRepository(Company::class);
+        $companies = $repository->findBy(['status' => CompanyStatus::Pending], ['id' => 'DESC'], $perPage, ($page - 1) * $perPage);
+        $total = $repository->count(['status' => CompanyStatus::Pending]);
 
-        return $this->render('admin/companies.html.twig', compact('companies'));
+        return $this->render('admin/companies.html.twig', [
+            'companies' => $companies, 'page' => $page, 'pages' => max(1, (int) ceil($total / $perPage)), 'total' => $total,
+        ]);
     }
 
     #[Route('/{id}/document', name: 'admin_company_document', requirements: ['id' => '\d+'], methods: ['GET'])]
@@ -73,6 +79,21 @@ final class AdminCompanyController extends AbstractController
                     );
                     if ($duplicate) {
                         throw new \DomainException('Un dossier déjà validé possède les mêmes identifiants.');
+                    }
+
+                    $ownerWithCompany = $manager->getConnection()->fetchOne(
+                        'SELECT 1 FROM membership mine
+                         JOIN company owned ON owned.id = mine.company_id
+                         WHERE mine.company_id <> :id AND mine.role = :owner AND owned.status = :verified
+                           AND mine.user_id = (SELECT user_id FROM membership WHERE company_id = :id AND role = :owner LIMIT 1)
+                         LIMIT 1',
+                        ['id' => $id, 'owner' => 'owner', 'verified' => 'verified'],
+                    );
+                    if ($ownerWithCompany && $request->request->getString('override_trial') !== 'yes') {
+                        throw new \DomainException('Ce propriétaire a déjà une entreprise vérifiée. Coche la dérogation pour accorder un nouvel essai.');
+                    }
+                    if ($ownerWithCompany) {
+                        $manager->persist(new AuditLog($user, 'company_trial_override', 'company', $id));
                     }
                 }
 

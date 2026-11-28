@@ -5,14 +5,17 @@
     <header class="page-heading" data-motion="intro"><div><h1>Demande d’achat</h1><p>{{ vehicle.name }} · {{ vehicle.company.name }}</p></div></header>
     {% if shown %}
         <p class="notice" role="status">Ta demande a été transmise à l’entreprise.</p>
-    {% elseif app.user.hasVerifiedPhone() %}
-        {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    {% endif %}
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    {% if not app.user.hasVerifiedPhone() %}
+        <p class="notice">Un numéro vérifié est requis pour contacter le vendeur depuis ce formulaire.</p>
+    {% elseif limitReached %}
+        <p class="notice">Limite atteinte : {{ limit }} messages par jour pour ce véhicule. Tu peux contacter directement l’entreprise par téléphone ou WhatsApp.</p>
+    {% else %}
         <form class="panel form-stack" method="post">
-            <div class="field"><label for="message">Ton message</label><textarea id="message" name="message" maxlength="1000" required></textarea><small>Ton numéro sera communiqué au vendeur pour qu’il puisse te répondre.</small></div>
+            <div class="field"><label for="message">Ton message</label><textarea id="message" name="message" maxlength="1000" required></textarea><small>Ton numéro sera communiqué au vendeur pour qu’il puisse te répondre. {{ recentCount }} / {{ limit }} message(s) envoyé(s) ces dernières 24 heures.</small></div>
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('sale_' ~ vehicle.id) }}">
             <button class="button button-primary">Transmettre la demande</button>
         </form>
-    {% else %}
-        <p class="notice">Un numéro vérifié est requis pour contacter le vendeur depuis ce formulaire.</p>
     {% endif %}
 {% endblock %}

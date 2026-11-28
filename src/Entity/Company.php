@@ -41,6 +41,12 @@ class Company
     #[ORM\Column(options: ['default' => 12])]
     public private(set) int $bookingTimeoutHours = 12;
 
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $rejectedAt = null;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    public private(set) ?\DateTimeImmutable $anonymizedAt = null;
+
     #[ORM\Column(length: 64, nullable: true)]
     public private(set) ?string $logo = null;
 
@@ -59,11 +65,11 @@ class Company
         #[ORM\Column(type: Types::TEXT, nullable: true)]
         public private(set) ?string $description = null,
         #[ORM\Column(length: 50, nullable: true)]
-        public readonly ?string $taxIdentifier = null,
+        public private(set) ?string $taxIdentifier = null,
         #[ORM\Column(length: 64, nullable: true)]
-        public readonly ?string $identityDocument = null,
+        public private(set) ?string $identityDocument = null,
         #[ORM\Column(length: 64, nullable: true)]
-        public readonly ?string $identityDigest = null,
+        public private(set) ?string $identityDigest = null,
     ) {
         if (trim($name) === '' || mb_strlen($name) > 150 || trim($city) === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
             throw new \InvalidArgumentException('Le nom, la ville et le slug de l’entreprise sont requis.');
@@ -220,5 +226,33 @@ class Company
 
         $this->status = CompanyStatus::Rejected;
         $this->rejectionReason = $reason;
+        $this->rejectedAt = new \DateTimeImmutable();
+    }
+
+    public function purgeIdentityDocument(): void
+    {
+        $this->identityDocument = null;
+        $this->identityDigest = null;
+    }
+
+    public function anonymize(\DateTimeImmutable $now): void
+    {
+        if ($this->anonymizedAt !== null) {
+            throw new \DomainException('Cette entreprise est déjà anonymisée.');
+        }
+        if ($this->getId() === null) {
+            throw new \LogicException('Une entreprise doit être enregistrée avant son anonymisation.');
+        }
+
+        $this->name = 'Entreprise #'.$this->getId();
+        $this->phone = null;
+        $this->verificationPhone = null;
+        $this->description = null;
+        $this->logo = null;
+        $this->taxIdentifier = null;
+        $this->identityDocument = null;
+        $this->identityDigest = null;
+        $this->rejectionReason = null;
+        $this->anonymizedAt = $now;
     }
 }

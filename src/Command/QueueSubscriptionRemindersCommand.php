@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Entity\Company;
+use App\Entity\CompanyRole;
 use App\Entity\CompanyStatus;
 use App\Notification\Notifications;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,12 +38,14 @@ final class QueueSubscriptionRemindersCommand
                     $company, 'end-'.$company->getId().'-'.$end->format('Y-m-d').'-'.$remaining,
                     'Échéance de l’abonnement',
                     sprintf('Accès à %s jusqu’au %s inclus. Retrouvez le renouvellement dans Mon abonnement.', $company->name, $lastDay->format('d/m/Y')),
+                    roles: [CompanyRole::Owner],
                 );
             }
             if ($remaining === -1) {
                 $this->notifications->toCompany(
                     $company, 'expired-'.$company->getId().'-'.$end->format('Y-m-d'),
                     'Accès restreint', 'La période a pris fin. Connecte-toi et ouvre Mon abonnement pour renouveler.',
+                    roles: [CompanyRole::Owner],
                 );
             }
 

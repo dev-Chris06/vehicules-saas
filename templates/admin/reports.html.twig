@@ -15,8 +15,23 @@
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('close_report_' ~ report.id) }}">
                         <div class="button-row">{% if not (report.targetKey starts with 'booking-') %}<button class="button button-primary" name="decision" value="hidden">Masquer le contenu</button>{% endif %}<button class="button button-quiet" name="decision" value="dismissed">Enregistrer la résolution</button></div>
                     </form>
-                {% else %}<p>{{ report.resolution }}</p>{% endif %}
+                {% else %}
+                    <p>{{ report.resolution }}</p>
+                    {% if report.status == 'hidden' and not (report.targetKey starts with 'booking-') %}
+                        <form method="post" action="{{ path('admin_report_restore', {id: report.id}) }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('restore_report_' ~ report.id) }}">
+                            <button class="button button-quiet" type="submit">Rétablir le contenu</button>
+                        </form>
+                    {% endif %}
+                {% endif %}
             </section>
         {% else %}<p class="empty-state">Aucun signalement enregistré.</p>{% endfor %}
     </div>
+    {% if pages > 1 %}
+        <nav class="button-row pagination" aria-label="Pages des signalements">
+            {% if page > 1 %}<a class="button button-quiet" href="{{ path('admin_reports', {page: page - 1}) }}">← Précédente</a>{% endif %}
+            <span class="muted">Page {{ page }} / {{ pages }} · {{ total }} signalement(s)</span>
+            {% if page < pages %}<a class="button button-quiet" href="{{ path('admin_reports', {page: page + 1}) }}">Suivante →</a>{% endif %}
+        </nav>
+    {% endif %}
 {% endblock %}

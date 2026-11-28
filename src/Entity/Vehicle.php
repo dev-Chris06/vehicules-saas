@@ -237,6 +237,11 @@ class Vehicle
         $this->hide();
     }
 
+    public function restoreFromModeration(): void
+    {
+        $this->moderationHidden = false;
+    }
+
     public function setMaintenance(bool $maintenance): void
     {
         $this->maintenance = $maintenance;

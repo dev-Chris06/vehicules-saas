@@ -1,0 +1,38 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Tableau de bord · Administration{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro"><div><h1>Tableau de bord</h1><p>Activité de la plateforme et files à traiter.</p></div></header>
+    {{ include('booking/_flashes.html.twig') }}
+    <div class="operation-summary" aria-label="À traiter">
+        <a href="{{ path('admin_companies') }}" class="summary-stat"><span>Dossiers à valider</span><strong>{{ pendingCompanies }}</strong></a>
+        <a href="{{ path('admin_subscriptions') }}" class="summary-stat"><span>Paiements en attente</span><strong>{{ pendingPayments }}</strong></a>
+        <a href="{{ path('admin_reports') }}" class="summary-stat"><span>Signalements ouverts</span><strong>{{ openReports }}</strong></a>
+    </div>
+    <div class="operation-summary" aria-label="Abonnements">
+        <a href="{{ path('admin_subscriptions') }}" class="summary-stat"><span>En essai</span><strong>{{ access.trial }}</strong></a>
+        <a href="{{ path('admin_subscriptions') }}" class="summary-stat"><span>Abonnées actives</span><strong>{{ access.active }}</strong></a>
+        <a href="{{ path('admin_subscriptions') }}" class="summary-stat"><span>Expirées</span><strong>{{ access.expired }}</strong></a>
+        <a href="{{ path('admin_subscriptions') }}" class="summary-stat"><span>Suspendues</span><strong>{{ access.suspended }}</strong></a>
+    </div>
+    <div class="detail-grid">
+        <section class="panel">
+            <h2>Revenus d’abonnement</h2>
+            <dl class="data-list">
+                <div><dt>Ce mois-ci</dt><dd>{{ revenueMonth|number_format(0, ',', ' ') }} FCFA</dd></div>
+                <div><dt>Depuis le lancement</dt><dd>{{ revenueTotal|number_format(0, ',', ' ') }} FCFA</dd></div>
+                <div><dt>Entreprises ayant payé</dt><dd>{{ paidCompanies }} / {{ verifiedCount }}</dd></div>
+                <div><dt>Conversion essai → payant</dt><dd>{{ conversion is null ? '—' : conversion ~ ' %' }}</dd></div>
+            </dl>
+            <p class="muted">La conversion compare les entreprises vérifiées ayant au moins un paiement validé à l’ensemble des entreprises vérifiées.</p>
+        </section>
+        <section class="panel">
+            <h2>Accès rapides</h2>
+            <div class="button-row">
+                <a class="button button-quiet" href="{{ path('admin_companies') }}">Valider les entreprises</a>
+                <a class="button button-quiet" href="{{ path('admin_subscriptions') }}">Traiter les paiements</a>
+                <a class="button button-quiet" href="{{ path('admin_reviews') }}">Modérer les avis</a>
+                <a class="button button-quiet" href="{{ path('admin_audit') }}">Consulter le journal</a>
+            </div>
+        </section>
+    </div>
+{% endblock %}

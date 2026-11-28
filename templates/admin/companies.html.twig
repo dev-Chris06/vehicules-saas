@@ -23,6 +23,7 @@
                 <form class="form-stack review-form" method="post" action="{{ path('admin_company_decision', {id: company.id}) }}">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('company_decision_' ~ company.id) }}">
                     <div class="field"><label for="reason-{{ company.id }}">Motif en cas de refus</label><input id="reason-{{ company.id }}" name="reason" maxlength="500"></div>
+                    <label class="checkbox-field"><input type="checkbox" name="override_trial" value="yes"> Dérogation : accorder un essai même si ce propriétaire a déjà une entreprise vérifiée.</label>
                     <div class="button-row">
                         {% if company.identityDocument %}<button class="button button-primary" name="decision" value="approve">Valider et démarrer l’essai</button>{% endif %}
                         <button class="button button-quiet" name="decision" value="reject">Refuser</button>
@@ -33,4 +34,11 @@
             <p class="empty-state">Aucun dossier en attente.</p>
         {% endfor %}
     </div>
+    {% if pages > 1 %}
+        <nav class="button-row pagination" aria-label="Pages">
+            {% if page > 1 %}<a class="button button-quiet" href="{{ path('admin_companies', {page: page - 1}) }}">← Précédente</a>{% endif %}
+            <span class="muted">Page {{ page }} / {{ pages }} · {{ total }} dossier(s)</span>
+            {% if page < pages %}<a class="button button-quiet" href="{{ path('admin_companies', {page: page + 1}) }}">Suivante →</a>{% endif %}
+        </nav>
+    {% endif %}
 {% endblock %}

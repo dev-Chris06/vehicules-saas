@@ -6,9 +6,12 @@ namespace App\Controller;
 
 use App\Booking\BookingAvailability;
 use App\Booking\RentalDates;
+use App\Entity\AuditLog;
 use App\Entity\Booking;
 use App\Entity\BookingStatus;
+use App\Entity\BookingDocument;
 use App\Entity\CompanyRole;
+use App\Entity\Inspection;
 use App\Entity\Membership;
 use App\Entity\User;
 use App\Entity\Vehicle;
@@ -134,7 +137,7 @@ final class BookingController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->apply($booking, BookingStatus::Cancelled);
+        $this->apply($booking, BookingStatus::Cancelled, actor: $user);
 
         return $this->redirectToRoute('booking_user', status: 303);
     }
@@ -148,7 +151,8 @@ final class BookingController extends AbstractController
             ->from(Booking::class, 'booking')
             ->join('booking.vehicle', 'vehicle')->leftJoin('booking.client', 'client')
             ->where('vehicle.company = :company')->setParameter('company', $membership->company)
-            ->orderBy('booking.startsOn', 'ASC')->addOrderBy('booking.id', 'DESC');
+            ->orderBy("CASE WHEN booking.status = 'sent' THEN 0 ELSE 1 END", 'ASC')
+            ->addOrderBy('booking.startsOn', 'ASC')->addOrderBy('booking.id', 'DESC');
         if ($membership->role === CompanyRole::Agent) {
             $query->andWhere('(booking.status = :accepted AND booking.startsOn = :today) OR (booking.status = :ongoing AND booking.endsOn <= :today)')
                 ->setParameter('accepted', BookingStatus::Accepted)
@@ -156,11 +160,17 @@ final class BookingController extends AbstractController
                 ->setParameter('today', RentalDates::today(), 'date_immutable');
         }
 
+        $page = max(1, min(10_000, $request->query->getInt('page', 1)));
+        $perPage = 50;
+        $total = (int) (clone $query)->select('COUNT(booking.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+        $result = $query->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage)->getQuery()->getResult();
+        $pages = max(1, (int) ceil($total / $perPage));
+
         $agent = $membership->role === CompanyRole::Agent;
         $view = $agent ? 'today' : $this->bookingView($request->query->getString('vue'));
         $today = RentalDates::today()->format('Y-m-d');
         $groups = ['pending' => [], 'departures' => [], 'returns' => [], 'upcoming' => [], 'history' => []];
-        foreach ($query->getQuery()->getResult() as $booking) {
+        foreach ($result as $booking) {
             $group = match ($booking->getStatus()) {
                 BookingStatus::Sent => 'pending',
                 BookingStatus::Accepted => $booking->startsOn->format('Y-m-d') === $today ? 'departures' : 'upcoming',
@@ -178,7 +188,46 @@ final class BookingController extends AbstractController
             default => array_keys($groups),
         };
 
-        return $this->render('booking/company.html.twig', compact('membership', 'agent', 'view', 'today', 'groups', 'sections'));
+        return $this->render('booking/company.html.twig', compact('membership', 'agent', 'view', 'today', 'groups', 'sections', 'page', 'pages', 'total'));
+    }
+
+    #[Route('/entreprises/{slug}/reservations/{id}', name: 'booking_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function show(string $slug, int $id, #[CurrentUser] User $user): Response
+    {
+        $membership = $this->membership($slug, $user);
+        $booking = $this->entityManager->createQueryBuilder()->select('booking', 'vehicle', 'client')
+            ->from(Booking::class, 'booking')->join('booking.vehicle', 'vehicle')->leftJoin('booking.client', 'client')
+            ->where('booking.id = :id AND vehicle.company = :company')
+            ->setParameter('id', $id)->setParameter('company', $membership->company)
+            ->getQuery()->getOneOrNullResult();
+        if (!$booking instanceof Booking) {
+            throw $this->createNotFoundException();
+        }
+
+        $today = RentalDates::today()->format('Y-m-d');
+        $status = $booking->getStatus();
+        if ($membership->role === CompanyRole::Agent) {
+            $allowed = ($status === BookingStatus::Accepted && $booking->startsOn->format('Y-m-d') === $today)
+                || ($status === BookingStatus::Ongoing && $booking->endsOn->format('Y-m-d') <= $today);
+            if (!$allowed) {
+                throw $this->createNotFoundException();
+            }
+        }
+
+        $reviews = $this->entityManager->getRepository(Inspection::class);
+        $departure = $reviews->findOneBy(['booking' => $booking, 'phase' => 'depart']);
+        $arrival = $reviews->findOneBy(['booking' => $booking, 'phase' => 'retour']);
+        $documents = $this->entityManager->getRepository(BookingDocument::class)->count(['booking' => $booking]);
+
+        return $this->render('booking/show.html.twig', [
+            'membership' => $membership,
+            'booking' => $booking,
+            'departure' => $departure,
+            'arrival' => $arrival,
+            'documents' => $documents,
+            'active' => $membership->company->isPublicAt(new \DateTimeImmutable()),
+            'today' => $today,
+        ]);
     }
 
     #[Route('/entreprises/{slug}/reservations/{id}', name: 'booking_update', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -203,7 +252,7 @@ final class BookingController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->apply($booking, $status, trim($request->request->getString('reason')), companyAction: true);
+        $this->apply($booking, $status, trim($request->request->getString('reason')), companyAction: true, actor: $user);
 
         $view = $this->bookingView($request->request->getString('view'));
 
@@ -269,10 +318,10 @@ final class BookingController extends AbstractController
         return $this->memberships->forUserAndCompanySlug($user, $slug) ?? throw $this->createNotFoundException();
     }
 
-    private function apply(Booking $booking, BookingStatus $status, string $reason = '', bool $companyAction = false): void
+    private function apply(Booking $booking, BookingStatus $status, string $reason = '', bool $companyAction = false, ?User $actor = null): void
     {
         try {
-            $this->entityManager->wrapInTransaction(function (EntityManagerInterface $em) use ($booking, $status, $reason, $companyAction): void {
+            $this->entityManager->wrapInTransaction(function (EntityManagerInterface $em) use ($booking, $status, $reason, $companyAction, $actor): void {
                 $em->refresh($booking->vehicle->company, LockMode::PESSIMISTIC_READ);
                 $em->refresh($booking->vehicle, LockMode::PESSIMISTIC_WRITE);
                 $em->refresh($booking, LockMode::PESSIMISTIC_WRITE);
@@ -280,6 +329,9 @@ final class BookingController extends AbstractController
                     throw new \DomainException('Les demandes sont en lecture seule en mode restreint.');
                 }
                 $booking->respond($status, $reason, new \DateTimeImmutable());
+                if ($actor !== null) {
+                    $em->persist(new AuditLog($actor, 'booking_'.$status->value, 'booking', (int) $booking->getId()));
+                }
                 if ($booking->client !== null && in_array($status, [BookingStatus::Accepted, BookingStatus::Rejected], true)) {
                     $this->notifications->toUser(
                         $booking->client, 'booking-'.$booking->getId().'-'.$status->value, 'Réponse à ta réservation',

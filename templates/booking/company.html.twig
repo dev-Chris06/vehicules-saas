@@ -41,7 +41,7 @@
                             {% for booking in groups[group] %}
                                 {% set status = booking.status.value %}
                                 <tr>
-                                    <th scope="row"><strong>{{ booking.vehicle.name }}</strong><span>{{ booking.clientLabel }}</span></th>
+                                    <th scope="row"><strong><a href="{{ path('booking_show', {slug: membership.company.slug, id: booking.id}) }}">{{ booking.vehicle.name }}</a></strong><span>{{ booking.clientLabel }}</span></th>
                                     <td class="queue-period"><span class="queue-mobile-label">Période</span><time datetime="{{ booking.startsOn|date('Y-m-d') }}">{{ booking.startsOn|date('d/m/Y') }}</time> <span aria-hidden="true">→</span> <time datetime="{{ booking.endsOn|date('Y-m-d') }}">{{ booking.endsOn|date('d/m/Y') }}</time></td>
                                     <td>
                                         <span class="queue-state queue-state-{{ status }}"><span aria-hidden="true"></span>{{ status == 'sent' ? 'À traiter' : booking.status.label }}</span>
@@ -60,4 +60,11 @@
             </section>
         {% endif %}
     {% endfor %}
+    {% if pages > 1 %}
+        <nav class="button-row pagination" aria-label="Pages des réservations">
+            {% if page > 1 %}<a class="button button-quiet" href="{{ path('booking_company', {slug: membership.company.slug, page: page - 1}|merge(view != 'all' ? {vue: view} : {})) }}">← Précédente</a>{% endif %}
+            <span class="muted">Page {{ page }} / {{ pages }} · {{ total }} réservation(s)</span>
+            {% if page < pages %}<a class="button button-quiet" href="{{ path('booking_company', {slug: membership.company.slug, page: page + 1}|merge(view != 'all' ? {vue: view} : {})) }}">Suivante →</a>{% endif %}
+        </nav>
+    {% endif %}
 {% endblock %}
