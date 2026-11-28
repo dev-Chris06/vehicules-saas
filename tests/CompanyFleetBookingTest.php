@@ -114,6 +114,7 @@ final class CompanyFleetBookingTest extends WebTestCase
             self::assertSelectorTextNotContains('main', 'PLAQUE-PRIVEE');
             $browser->request('GET', '/vehicules/'.$vehicleId.'/photos/'.$storedImages[0]);
             self::assertResponseHeaderSame('Content-Type', 'image/webp');
+            self::assertResponseHeaderSame('Cache-Control', 'max-age=86400, public, stale-while-revalidate=86400');
 
             $start = RentalDates::today()->format('Y-m-d');
             $end = RentalDates::today()->modify('+2 days')->format('Y-m-d');

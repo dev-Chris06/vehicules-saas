@@ -170,7 +170,7 @@ final class CatalogController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return $images->response($company->logo);
+        return $images->response($company->logo, true);
     }
 
     #[Route('/vehicules/{id}/photos/{name}', name: 'catalog_photo', requirements: ['id' => '\d+', 'name' => '[a-f0-9]{40}\.webp'], methods: ['GET'])]
@@ -181,7 +181,7 @@ final class CatalogController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return $photos->response($name);
+        return $photos->response($name, true);
     }
 
     private function catalogMode(Request $request): string

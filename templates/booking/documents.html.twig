@@ -18,7 +18,7 @@
                 <h2>Déposer un document</h2>
                 <div class="field"><label for="kind">Type</label><select id="kind" name="kind">{% for key, label in kinds %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
                 <div class="field"><label for="document">Document (8 Mo maximum)</label><input type="file" id="document" name="document" accept="application/pdf,image/jpeg,image/png" required></div>
-                <label class="checkbox-field"><input type="checkbox" name="consent" value="yes" required> J’autorise le partage de ce document avec {{ booking.vehicle.company.name }} pour cette location.</label>
+                <label class="checkbox-field"><input type="checkbox" name="consent" value="yes" required> J’autorise le partage de ce document avec {{ booking.vehicle.company.name }} pour cette location. Il sera supprimé {{ document_retention_months }} mois après la fin de la location.</label>
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking_document_' ~ booking.id) }}">
                 <button class="button button-primary">Partager le document</button>
             </form>

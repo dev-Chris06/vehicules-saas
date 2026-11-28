@@ -68,10 +68,14 @@ final class PrivateFiles
         }
     }
 
-    public function response(string $key, string $contentType, ?string $filename = null): Response
+    public function response(string $key, string $contentType, ?string $filename = null, bool $publicCache = false): Response
     {
         $path = $this->path($key);
-        $headers = ['Content-Type' => $contentType, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+        $headers = [
+            'Content-Type' => $contentType,
+            'Cache-Control' => $publicCache ? 'public, max-age=86400, stale-while-revalidate=86400' : 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
 
         if ($this->bucket === '') {
             if (!is_file($path)) {

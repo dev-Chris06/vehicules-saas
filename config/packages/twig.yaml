@@ -1,5 +1,7 @@
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        document_retention_months: '%env(int:DOCUMENT_RETENTION_MONTHS)%'
 
 when@test:
     twig:

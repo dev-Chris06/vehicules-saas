@@ -55,9 +55,9 @@ final class VehiclePhotos
         return $name;
     }
 
-    public function response(string $name): Response
+    public function response(string $name, bool $publicCache = false): Response
     {
-        return $this->files->response('vehicles/'.$name, 'image/webp');
+        return $this->files->response('vehicles/'.$name, 'image/webp', publicCache: $publicCache);
     }
 
     public function remove(string $name): void

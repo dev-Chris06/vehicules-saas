@@ -1,5 +1,7 @@
 # Plateforme de location et de vente de véhicules
 
+[![CI](https://github.com/dev-Chris06/vehicules-saas/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-Chris06/vehicules-saas/actions/workflows/ci.yml)
+
 Cette plateforme permet aux entreprises de Cotonou et d’Abomey-Calavi de publier leurs voitures et motos, gérer leur parc et leur calendrier, recevoir des demandes de réservation ou d’achat, et produire des contrats de location et des états des lieux. Les clients et les entreprises règlent la location ou la vente directement entre eux. Le paiement traité par la plateforme concerne uniquement l’abonnement des entreprises, validé manuellement après règlement par mobile money.
 
 L’application utilise Symfony 7.4 LTS, Doctrine ORM, PostgreSQL et Twig. Le point d’entrée web est `public/index.php`. [Cahier des charges v1.2](cahier-des-charges-saas-vehicules-v1.2.md)
@@ -112,6 +114,12 @@ Le dépôt fournit trois commandes à raccorder à l’ordonnanceur de l’hébe
 php bin/console app:bookings:expire
 php bin/console app:subscriptions:remind
 php bin/console app:notifications:send
+```
+
+Planifie aussi la purge quotidienne des pièces clients. Les documents déposés par les clients sont supprimés du stockage et de la base après `DOCUMENT_RETENTION_MONTHS` mois (12 par défaut) à compter de la date de retour de la location. La valeur se règle dans `.env.local` ou dans l’environnement d’exploitation.
+
+```sh
+php bin/console app:documents:purge
 ```
 
 Pour une mise en service, utilise un serveur web pointant vers `public/` sous HTTPS et configure `APP_ENV=prod`, `APP_DEBUG=0`, un `APP_SECRET` propre à l’environnement, `DEFAULT_URI` et la base de production. Configure `MAILER_DSN`, `MAIL_FROM`, `TWILIO_VERIFY_SERVICE_SID`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et `TWILIO_MESSAGING_SERVICE_SID` pour les vérifications et notifications réelles.

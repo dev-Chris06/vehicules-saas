@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: vehicules
+          POSTGRES_USER: vehicules
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vehicules -d vehicules"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      APP_ENV: test
+      APP_DEBUG: 0
+      APP_SECRET: ci-only-secret
+      DATABASE_URL: 'postgresql://vehicules:ci-only-password@127.0.0.1:5432/vehicules?serverVersion=16&charset=utf8'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, fileinfo, gd, iconv, mbstring, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Valider composer.json
+        run: composer validate --no-check-publish
+
+      - name: Installer les dépendances PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Installer les dépendances CSS
+        run: npm ci
+
+      - name: Vérifier que le CSS compilé est à jour
+        run: |
+          npm run build:css
+          git diff --exit-code -- public/assets/app.css
+
+      - name: Linter la configuration et les templates
+        run: |
+          php bin/console lint:yaml config .github/workflows/ci.yml
+          php bin/console lint:twig templates
+
+      - name: Préparer la base de test
+        run: |
+          php bin/console doctrine:database:create --if-not-exists --env=test
+          php bin/console doctrine:migrations:migrate --no-interaction --env=test
+          php bin/console doctrine:schema:validate --env=test
+
+      - name: Lancer les tests
+        run: php vendor/bin/phpunit
