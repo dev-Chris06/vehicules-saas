@@ -2,6 +2,13 @@ twig:
     file_name_pattern: '*.twig'
     globals:
         document_retention_months: '%env(int:DOCUMENT_RETENTION_MONTHS)%'
+        legal:
+            platform_name: '%legal.platform_name%'
+            publisher: '%legal.publisher%'
+            address: '%legal.address%'
+            email: '%legal.email%'
+            host: '%legal.host%'
+            host_address: '%legal.host_address%'
 
 when@test:
     twig:

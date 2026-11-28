@@ -16,4 +16,12 @@
     <main id="contenu" class="workspace-main catalog-main">
         {% block catalog %}{% endblock %}
     </main>
+    <footer class="catalog-footer">
+        <p>{{ legal.platform_name }}{% if legal.email %} · <a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% endif %}</p>
+        <nav aria-label="Informations légales">
+            <a href="{{ path('legal_terms') }}">Conditions générales</a>
+            <a href="{{ path('legal_privacy') }}">Confidentialité</a>
+            <a href="{{ path('legal_notice') }}">Mentions légales</a>
+        </nav>
+    </footer>
 {% endblock %}

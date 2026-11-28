@@ -126,6 +126,19 @@ legend { padding: 0 0 1rem; font-size: 1.15rem; font-weight: 720; }
 }
 
 .catalog-main { padding-top: 1.35rem; }
+.catalog-footer { max-width: 76rem; margin: 1rem auto 0; padding: 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+.catalog-footer p { max-width: 42rem; }
+.catalog-footer nav, .auth-legal { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.catalog-footer a, .auth-legal a { color: var(--muted); }
+.catalog-footer a:hover, .auth-legal a:hover { color: var(--green); }
+.auth-legal { margin-top: .5rem; }
+.auth-consent { font-size: .82rem; line-height: 1.5; }
+.legal-document { max-width: 48rem; line-height: 1.65; }
+.legal-document h2 { margin: 2rem 0 .7rem; font-size: 1.15rem; }
+.legal-document h2:first-child { margin-top: 0; }
+.legal-document p { margin-bottom: .8rem; }
+.legal-document ul { margin: 0 0 .9rem; padding-left: 1.2rem; display: grid; gap: .35rem; }
+.legal-document code { font-size: .88em; }
 .vehicle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; padding: 0; margin: 0; list-style: none; }
 .vehicle-card { display: block; height: 100%; border-radius: var(--radius); border: 1px solid var(--line); background: var(--white); text-decoration: none; color: var(--ink); overflow: hidden; }
 .vehicle-card:hover { border-color: #78a891; }

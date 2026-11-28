@@ -1,0 +1,49 @@
+{% extends 'legal/layout.html.twig' %}
+{% block legal_title %}Politique de confidentialité{% endblock %}
+{% block legal_content %}
+    <h2>1. Responsable du traitement</h2>
+    <p>Le responsable du traitement est {{ legal.publisher }}, {{ legal.address }}{% if legal.email %}, joignable à <a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% endif %}.</p>
+
+    <h2>2. Données collectées</h2>
+    <ul>
+        <li>Compte : nom, numéro de téléphone, adresse e-mail facultative, mot de passe haché, date de vérification du téléphone.</li>
+        <li>Entreprise : nom, ville, téléphone, description, logo, identifiant fiscal facultatif, pièce d’identité du responsable et empreinte de vérification.</li>
+        <li>Location : demandes, dates, véhicule, prix indicatif, motif de refus ou d’annulation, contrats et états des lieux avec photos, kilométrage, carburant et remarques.</li>
+        <li>Documents client : pièce d’identité et permis déposés avec consentement pour une location.</li>
+        <li>Abonnement : durée choisie, montant, référence mobile money, justificatif facultatif et décisions de validation.</li>
+        <li>Technique : journaux de connexion et d’audit nécessaires à la sécurité et à la preuve des opérations.</li>
+    </ul>
+
+    <h2>3. Finalités et bases</h2>
+    <p>Ces données servent à créer et sécuriser les comptes, vérifier les entreprises, publier les annonces, gérer les demandes et locations, produire les contrats et états des lieux, traiter les abonnements, envoyer les notifications demandées, prévenir la fraude et répondre aux obligations légales.</p>
+    <p>Les traitements reposent sur l’exécution du service demandé, le consentement pour les documents et les communications non indispensables, l’intérêt légitime pour la sécurité et la preuve, et les obligations légales applicables.</p>
+
+    <h2>4. Destinataires</h2>
+    <p>Les données d’une entreprise sont accessibles à ses membres selon leur rôle et à l’administration de la plateforme. Les documents d’identité d’un client sont accessibles à l’entreprise concernée et à l’administration, jamais aux autres entreprises. Les prestataires techniques (hébergement, envoi d’e-mails et de SMS, stockage) agissent pour le compte de la plateforme et selon ses instructions.</p>
+    <p>Aucune donnée n’est vendue.</p>
+
+    <h2>5. Durées de conservation</h2>
+    <ul>
+        <li>Compte et données de l’entreprise : pendant la durée d’utilisation, puis selon les obligations légales et la politique de conservation.</li>
+        <li>Documents client : supprimés {{ document_retention_months }} mois après la fin de la location, sauf obligation ou litige en cours.</li>
+        <li>Documents d’une entreprise refusée ou dont l’accès est terminé : supprimés après douze mois.</li>
+        <li>Entreprise expirée : anonymisée après douze mois, en conservant les paiements et l’historique comptable.</li>
+        <li>Notifications et journaux techniques : conservés le temps nécessaire à l’envoi, à la sécurité et à la preuve.</li>
+    </ul>
+
+    <h2>6. Vos droits</h2>
+    <p>Vous pouvez demander l’accès à vos données, leur rectification, leur effacement lorsqu’il est possible, la limitation d’un traitement, vous opposer à certains usages et retirer un consentement. Une demande peut être adressée à {% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}{{ legal.publisher }}, {{ legal.address }}{% endif %}. Une réponse est apportée dans les délais applicables.</p>
+    <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir l’autorité béninoise compétente en matière de protection des données personnelles.</p>
+
+    <h2>7. Sécurité</h2>
+    <p>Les mots de passe sont hachés. Les accès aux documents privés sont contrôlés par entreprise et par rôle. Les échanges sont chiffrés en HTTPS en production. Les accès sensibles sont journalisés. Aucun système n’étant infaillible, signalez toute faille selon la procédure indiquée dans le fichier <code>SECURITY.md</code> du projet.</p>
+
+    <h2>8. Cookies et traceurs</h2>
+    <p>La plateforme utilise un cookie de session nécessaire à la connexion et à la protection contre les falsifications de requêtes. Elle n’utilise pas de traceur publicitaire ni de profil comportemental à des fins commerciales.</p>
+
+    <h2>9. Transferts</h2>
+    <p>Certains prestataires peuvent traiter des données hors du Bénin. Dans ce cas, la plateforme s’assure que des garanties appropriées encadrent le transfert, conformément à la réglementation applicable.</p>
+
+    <h2>10. Mise à jour</h2>
+    <p>Cette politique peut évoluer avec le service ou la réglementation. La date de dernière mise à jour figure en tête du document.</p>
+{% endblock %}

@@ -9,7 +9,14 @@
             <div class="auth-form" data-motion="intro">
                 {% block auth_content %}{% endblock %}
             </div>
-            <footer class="auth-footer">Cotonou <span aria-hidden="true">·</span> Abomey-Calavi</footer>
+            <footer class="auth-footer">
+                <p>Cotonou <span aria-hidden="true">·</span> Abomey-Calavi</p>
+                <nav class="auth-legal" aria-label="Informations légales">
+                    <a href="{{ path('legal_terms') }}">Conditions générales</a>
+                    <a href="{{ path('legal_privacy') }}">Confidentialité</a>
+                    <a href="{{ path('legal_notice') }}">Mentions légales</a>
+                </nav>
+            </footer>
         </section>
         <aside class="auth-aside" aria-label="La plateforme">
             <img class="auth-photo" data-motion="photo" src="/assets/cotonou-road-1200.webp" srcset="/assets/cotonou-road-700.webp 700w, /assets/cotonou-road-1200.webp 1200w" sizes="(max-width: 760px) 1px, 50vw" width="1200" height="800" alt="" loading="lazy">

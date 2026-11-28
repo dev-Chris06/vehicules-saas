@@ -1,0 +1,23 @@
+{% extends 'legal/layout.html.twig' %}
+{% block legal_title %}Mentions légales{% endblock %}
+{% block legal_content %}
+    <h2>Éditeur</h2>
+    <p>{{ legal.platform_name }} est édité par {{ legal.publisher }}, {{ legal.address }}.{% if legal.email %} Contact : <a href="mailto:{{ legal.email }}">{{ legal.email }}</a>.{% endif %}</p>
+    <p>Responsable de la publication : {{ legal.publisher }}.</p>
+
+    <h2>Hébergement</h2>
+    {% if legal.host %}
+        <p>{{ legal.host }}{% if legal.host_address %}, {{ legal.host_address }}{% endif %}.</p>
+    {% else %}
+        <p>Les coordonnées de l’hébergeur doivent être complétées avant la mise en production.</p>
+    {% endif %}
+
+    <h2>Propriété intellectuelle</h2>
+    <p>Le code, les textes, les éléments graphiques et la marque de la plateforme sont protégés. Toute reproduction ou réutilisation sans autorisation écrite est interdite. Les annonces, photos et descriptions publiées par une entreprise restent sa propriété ; elle autorise leur affichage sur la plateforme et ses supports de communication pour la durée de leur publication.</p>
+
+    <h2>Signalement</h2>
+    <p>Un contenu illicite, trompeur ou portant atteinte à un droit peut être signalé depuis l’annonce concernée ou en écrivant à l’éditeur. Un signalement est examiné et peut conduire au masquage du contenu ou à la suspension du compte.</p>
+
+    <h2>Médiation et litiges</h2>
+    <p>Les conditions d’utilisation et la politique de confidentialité détaillent les règles applicables. En cas de difficulté, une solution amiable est recherchée avant toute action devant les juridictions compétentes du Bénin.</p>
+{% endblock %}

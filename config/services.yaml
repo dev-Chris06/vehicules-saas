@@ -7,6 +7,18 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    legal.default_platform_name: 'Plateforme de location et de vente de véhicules'
+    legal.default_publisher: 'L’éditeur de la plateforme'
+    legal.default_address: 'Cotonou, Bénin'
+    legal.default_email: ''
+    legal.default_host: ''
+    legal.default_host_address: ''
+    legal.platform_name: '%env(default:legal.default_platform_name:LEGAL_PLATFORM_NAME)%'
+    legal.publisher: '%env(default:legal.default_publisher:LEGAL_PUBLISHER)%'
+    legal.address: '%env(default:legal.default_address:LEGAL_ADDRESS)%'
+    legal.email: '%env(default:legal.default_email:LEGAL_EMAIL)%'
+    legal.host: '%env(default:legal.default_host:LEGAL_HOST)%'
+    legal.host_address: '%env(default:legal.default_host_address:LEGAL_HOST_ADDRESS)%'
 
 services:
     # default configuration for services in *this* file

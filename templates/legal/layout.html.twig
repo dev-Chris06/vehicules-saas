@@ -1,0 +1,14 @@
+{% extends 'catalog/layout.html.twig' %}
+{% block title %}{% block legal_title %}{% endblock %} · {{ legal.platform_name }}{% endblock %}
+{% block catalog %}
+    <a class="back-link" href="{{ path('catalog_index') }}">← Accueil</a>
+    <header class="page-heading" data-motion="intro">
+        <div>
+            <h1>{{ block('legal_title') }}</h1>
+            <p>Dernière mise à jour : 28 novembre 2026</p>
+        </div>
+    </header>
+    <article class="panel legal-document">
+        {% block legal_content %}{% endblock %}
+    </article>
+{% endblock %}

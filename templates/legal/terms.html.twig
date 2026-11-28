@@ -1,0 +1,43 @@
+{% extends 'legal/layout.html.twig' %}
+{% block legal_title %}Conditions générales d’utilisation{% endblock %}
+{% block legal_content %}
+    <h2>1. Objet</h2>
+    <p>{{ legal.platform_name }} met en relation les entreprises de location et de vente de véhicules de Cotonou et d’Abomey-Calavi avec des clients. La plateforme fournit aux entreprises un espace de gestion, un mini-site public et des outils de réservation, de contrat et d’état des lieux.</p>
+    <p>La plateforme n’est pas partie aux locations et ventes conclues entre une entreprise et un client. Les prix, le paiement, la caution et la remise du véhicule sont convenus directement entre eux, hors plateforme.</p>
+
+    <h2>2. Accès et compte</h2>
+    <p>La consultation du catalogue est ouverte à tous. Envoyer une demande de réservation, déposer un document ou gérer une entreprise exige un compte avec un numéro de téléphone vérifié. Chaque personne est responsable de la confidentialité de ses identifiants et des actions effectuées depuis son compte.</p>
+    <p>Les informations fournies doivent être exactes et à jour. Un compte peut être suspendu en cas de fraude, d’usage abusif, de faux documents ou de manquement répété aux présentes conditions.</p>
+
+    <h2>3. Entreprises</h2>
+    <p>Une entreprise doit fournir les informations et la pièce d’identité demandées pour être vérifiée. La vérification ne constitue pas une garantie de qualité, de disponibilité ou de solvabilité. Chaque entreprise reste responsable de ses annonces, de ses prix, de ses véhicules, de ses contrats et du respect des obligations qui lui incombent.</p>
+    <p>Les annonces et le mini-site d’une entreprise sont masqués lorsque son essai ou son abonnement a pris fin, ou lorsqu’elle est suspendue. Les données restent consultables par l’entreprise selon les règles du contrat d’abonnement.</p>
+
+    <h2>4. Abonnement</h2>
+    <p>L’essai gratuit commence à la validation de l’entreprise et dure la période annoncée dans l’espace de gestion. À son terme, l’entreprise doit souscrire un abonnement pour conserver la publication de ses annonces et recevoir de nouvelles demandes. Les durées, les montants et le numéro de paiement sont affichés dans « Mon abonnement ».</p>
+    <p>Le paiement s’effectue pour l’instant par mobile money, hors plateforme. L’entreprise transmet la référence de la transaction ; l’administrateur vérifie le paiement puis active la période. Un paiement rejeté n’ouvre aucun droit et son motif est affiché. Un renouvellement validé avant la fin de la période en cours s’ajoute à celle-ci.</p>
+
+    <h2>5. Demandes et locations</h2>
+    <p>Une demande de réservation ne vaut pas acceptation. L’entreprise peut l’accepter ou la refuser ; sans réponse dans le délai affiché, elle expire. Le client et l’entreprise s’organisent ensuite directement pour le paiement, la caution, la remise et le retour du véhicule.</p>
+    <p>Les états des lieux, le contrat et les documents déposés servent à documenter la location. Ils ne remplacent pas les vérifications que chaque partie doit effectuer.</p>
+
+    <h2>6. Contenus et comportements interdits</h2>
+    <p>Il est interdit de publier des annonces fausses ou trompeuses, d’usurper l’identité d’autrui, de diffuser des contenus illicites, de contourner les mesures de sécurité, de collecter les données d’autres utilisateurs ou de perturber le fonctionnement du service.</p>
+    <p>La plateforme peut masquer un contenu signalé, suspendre un compte et conserver les éléments nécessaires au traitement d’un litige ou d’une obligation légale.</p>
+
+    <h2>7. Responsabilité</h2>
+    <p>La plateforme met en œuvre des moyens raisonnables pour assurer la disponibilité et la sécurité du service, sans garantir une disponibilité continue. Elle ne peut être tenue responsable des accords, paiements, dommages ou manquements entre une entreprise et un client, ni des informations publiées par les utilisateurs.</p>
+    <p>Chaque utilisateur répond des conséquences de ses publications et de ses engagements.</p>
+
+    <h2>8. Données personnelles</h2>
+    <p>Le traitement des données est décrit dans la <a href="{{ path('legal_privacy') }}">politique de confidentialité</a>. Les documents d’identité sont partagés uniquement avec l’entreprise concernée et l’administration, pour la durée nécessaire à la location et à ses suites.</p>
+
+    <h2>9. Modification et résiliation</h2>
+    <p>Les présentes conditions peuvent évoluer. Une modification importante est signalée dans l’application. Un utilisateur peut demander la fermeture de son compte ; les données sont conservées ou supprimées selon les durées décrites dans la politique de confidentialité et les obligations applicables.</p>
+
+    <h2>10. Droit applicable</h2>
+    <p>Les présentes conditions sont soumises au droit béninois. En cas de difficulté, les parties cherchent d’abord une solution amiable. À défaut, le litige est porté devant les juridictions compétentes du Bénin.</p>
+
+    <h2>11. Contact</h2>
+    <p>Pour toute question relative à ces conditions : {% if legal.email %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% else %}{{ legal.publisher }}, {{ legal.address }}.{% endif %}</p>
+{% endblock %}
