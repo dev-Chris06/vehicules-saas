@@ -1,0 +1,16 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Tarifs et instructions de paiement{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('admin_subscriptions') }}">← Abonnements</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Tarifs et paiement</h1></div></header>
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="panel form-stack" method="post">
+        <div class="field"><label for="mobileNumber">Numéro mobile money de la plateforme</label><input id="mobileNumber" name="mobileNumber" type="tel" value="{{ settings.mobileNumber }}" maxlength="24" required></div>
+        <div class="field"><label for="trialDays">Durée de l’essai (jours)</label><input id="trialDays" name="trialDays" type="number" value="{{ settings.trialDays }}" min="1" max="365" required></div>
+        {% for key, label in {oneMonth: '1 mois', threeMonths: '3 mois', twelveMonths: '12 mois'} %}
+            <div class="field"><label for="{{ key }}">Prix pour {{ label }} (FCFA)</label><input id="{{ key }}" name="{{ key }}" type="number" min="1" max="1000000000" value="{{ attribute(settings, key) ?: '' }}" required></div>
+        {% endfor %}
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscription_settings') }}">
+        <button class="button button-primary" type="submit">Enregistrer les paramètres</button>
+    </form>
+{% endblock %}

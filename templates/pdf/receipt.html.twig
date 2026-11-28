@@ -1,0 +1,11 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu d’abonnement</title></head>
+<body style="font-family: DejaVu Sans; color: #132e27; margin: 24px">
+    <h1>Reçu d’abonnement</h1>
+    <p>Reçu n° {{ payment.id }} · Validé le {{ payment.reviewedAt|date('d/m/Y H:i', 'Africa/Porto-Novo') }}</p>
+    <hr>
+    <p><strong>Entreprise</strong> {{ payment.company.name }}</p>
+    <p><strong>Montant reçu</strong> {{ payment.amount|number_format(0, ',', ' ') }} FCFA</p>
+    <p><strong>Référence mobile money</strong> {{ payment.reference }}</p>
+    <p><strong>Durée</strong> {{ payment.months }} mois</p>
+    <p><strong>Période</strong> Du {{ payment.periodStartsAt|date('d/m/Y', 'Africa/Porto-Novo') }} au {{ payment.periodEndsAt|date_modify('-1 day')|date('d/m/Y', 'Africa/Porto-Novo') }} inclus</p>
+</body></html>

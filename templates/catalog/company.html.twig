@@ -1,0 +1,18 @@
+{% extends 'catalog/layout.html.twig' %}
+{% block title %}{{ company.name }} · {{ company.city }}{% endblock %}
+{% block catalog %}
+    <a class="back-link" href="{{ path('catalog_index') }}">← Catalogue</a>
+    <header class="page-heading" data-motion="intro"><div class="company-public-title">{% if company.logo %}<img src="{{ path('catalog_company_logo', {slug: company.slug}) }}" alt="" width="82" height="82">{% endif %}<div><h1>{{ company.name }}</h1><p>{{ company.city }}</p></div></div><span class="role-pill">Entreprise vérifiée</span></header>
+    {% if company.description %}<p class="vehicle-description">{{ company.description }}</p>{% endif %}
+    {% if company.phone and not (company.slug starts with 'demo-') %}<a class="button button-quiet page-actions" href="tel:{{ company.phone }}">{{ company.phone }}</a>{% endif %}
+    <h2 class="section-title">Véhicules</h2>
+    {{ include('catalog/cards.html.twig') }}
+    {% if reviews %}
+        <section class="review-list review-form">
+            <h2>Avis après location</h2>
+            {% for review in reviews %}
+                <article class="panel"><h3>{{ review.rating }}/5 · {{ review.booking.vehicle.name }}</h3><p class="vehicle-description">{{ review.comment }}</p><a href="{{ path('report_submit', {type: 'review', id: review.id}) }}">Signaler cet avis</a></article>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}

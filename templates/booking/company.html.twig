@@ -1,0 +1,63 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Réservations · {{ membership.company.name }}{% endblock %}
+{% block workspace %}
+    {% set active = membership.company.isPublicAt(date()) %}
+    {% set labels = {pending: 'Demandes à traiter', departures: 'Départs du jour', returns: 'Retours à traiter', upcoming: 'Réservations et blocages', history: 'Historique'} %}
+    <header class="operations-heading" data-motion="intro">
+        <div>
+            <p class="operations-context">{{ membership.company.name }} <span aria-hidden="true">·</span> {{ membership.company.city }}</p>
+            <h1>{{ agent ? 'Départs et retours' : 'Réservations' }}</h1>
+        </div>
+    </header>
+    {{ include('booking/_flashes.html.twig') }}
+    {% if not active %}<p class="notice">Les réservations restent consultables. Un état des lieux de retour peut être enregistré pour une location déjà en cours.</p>{% endif %}
+    <div class="operation-summary" aria-label="Activité">
+        {% if not agent %}<a href="{{ path('booking_company', {slug: membership.company.slug, vue: 'pending'}) }}" class="summary-stat"><span>Demandes à traiter</span><strong>{{ groups.pending|length }}</strong></a>{% endif %}
+        <a href="{{ path('booking_company', {slug: membership.company.slug, vue: 'today'}) }}#departures" class="summary-stat"><span>Départs du jour</span><strong>{{ groups.departures|length }}</strong></a>
+        <a href="{{ path('booking_company', {slug: membership.company.slug, vue: 'today'}) }}#returns" class="summary-stat"><span>Retours à traiter</span><strong>{{ groups.returns|length }}</strong></a>
+    </div>
+    {% if not agent %}
+        <nav class="operations-tabs" aria-label="Filtrer les réservations">
+            {% for value, label in {all: 'Toutes', pending: 'À traiter', today: 'Aujourd’hui', history: 'Historique'} %}
+                <a href="{{ path('booking_company', {slug: membership.company.slug}|merge(value == 'all' ? {} : {vue: value})) }}" {% if view == value %}aria-current="true"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+    {% if groups|filter((bookings, key) => key in sections and bookings|length)|length == 0 %}
+        <section class="queue-empty">
+            <h2>{{ view == 'pending' ? 'Aucune demande à traiter' : (view == 'today' ? 'Aucun départ ni retour à traiter' : (view == 'history' ? 'Aucune réservation dans l’historique' : 'Aucune réservation pour le moment')) }}</h2>
+            {% if not agent %}<a class="button button-quiet" href="{{ path('company_calendar', {slug: membership.company.slug}) }}">Consulter le planning</a>{% endif %}
+        </section>
+    {% endif %}
+    {% for group in sections %}
+        {% if groups[group] %}
+            <section id="{{ group }}" class="queue-section" data-reveal aria-labelledby="queue-{{ group }}">
+                <h2 id="queue-{{ group }}">{{ labels[group] }} <span>{{ groups[group]|length }}</span></h2>
+                <div class="queue-wrap">
+                    <table class="queue-table">
+                        <colgroup><col><col><col><col></colgroup>
+                        <thead><tr><th scope="col">Véhicule et client</th><th scope="col">Période</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+                        <tbody>
+                            {% for booking in groups[group] %}
+                                {% set status = booking.status.value %}
+                                <tr>
+                                    <th scope="row"><strong>{{ booking.vehicle.name }}</strong><span>{{ booking.clientLabel }}</span></th>
+                                    <td class="queue-period"><span class="queue-mobile-label">Période</span><time datetime="{{ booking.startsOn|date('Y-m-d') }}">{{ booking.startsOn|date('d/m/Y') }}</time> <span aria-hidden="true">→</span> <time datetime="{{ booking.endsOn|date('Y-m-d') }}">{{ booking.endsOn|date('d/m/Y') }}</time></td>
+                                    <td>
+                                        <span class="queue-state queue-state-{{ status }}"><span aria-hidden="true"></span>{{ status == 'sent' ? 'À traiter' : booking.status.label }}</span>
+                                        {% if status == 'sent' and booking.expiresAt %}
+                                            <small class="queue-deadline {{ booking.expiresAt.timestamp - date().timestamp <= 7200 ? 'queue-urgent' : '' }}">Échéance <time datetime="{{ booking.expiresAt|date('c') }}">{{ booking.expiresAt|date('d/m à H:i', 'Africa/Porto-Novo') }}</time></small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="queue-actions-cell">
+                                        {{ include('booking/_queue-actions.html.twig') }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

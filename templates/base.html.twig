@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#123528">
+        <title>{% block title %}Location & vente de véhicules{% endblock %}</title>
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="icon" type="image/png" href="/assets/icon-192.png">
+        <link rel="apple-touch-icon" href="/assets/icon-192.png">
+        <script src="/assets/standalone.js" defer></script>
+        <script src="/assets/ui.js" defer></script>
+        <link rel="stylesheet" href="/assets/app.css">
+        {% block stylesheets %}{% endblock %}
+    </head>
+    <body class="{% block page_class %}{% endblock %}">
+        <a class="skip-link" href="#contenu">Aller au contenu</a>
+        {% block body %}{% endblock %}
+    </body>
+</html>

@@ -1,0 +1,22 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Signalements{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro"><div><h1>Signalements</h1></div></header>
+    {{ include('booking/_flashes.html.twig') }}
+    <div class="review-list">
+        {% for report in reports %}
+            <section class="panel">
+                <h2>Signalement {{ report.id }}</h2>
+                <p class="muted">{{ report.targetKey }} · {{ report.reporter.name }}</p>
+                <p class="introduction">{{ report.reason }}</p>
+                {% if report.status == 'open' %}
+                    <form class="form-stack" method="post" action="{{ path('admin_report_close', {id: report.id}) }}">
+                        <div class="field"><label for="resolution-{{ report.id }}">Motif de résolution</label><textarea id="resolution-{{ report.id }}" name="resolution" maxlength="1000" required></textarea></div>
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('close_report_' ~ report.id) }}">
+                        <div class="button-row">{% if not (report.targetKey starts with 'booking-') %}<button class="button button-primary" name="decision" value="hidden">Masquer le contenu</button>{% endif %}<button class="button button-quiet" name="decision" value="dismissed">Enregistrer la résolution</button></div>
+                    </form>
+                {% else %}<p>{{ report.resolution }}</p>{% endif %}
+            </section>
+        {% else %}<p class="empty-state">Aucun signalement enregistré.</p>{% endfor %}
+    </div>
+{% endblock %}

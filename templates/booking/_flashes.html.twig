@@ -1,0 +1,2 @@
+{% for notice in app.flashes('notice') %}<p class="notice" role="status">{{ notice }}</p>{% endfor %}
+{% for error in app.flashes('error') %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}

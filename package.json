@@ -1,0 +1,12 @@
+{
+  "name": "plateforme-vehicules",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/styles/app.css -o ./public/assets/app.css --minify",
+    "watch:css": "tailwindcss -i ./assets/styles/app.css -o ./public/assets/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

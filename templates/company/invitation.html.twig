@@ -1,0 +1,9 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Invitation d’équipe{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro"><div><h1>Invitation d’équipe</h1><p>{{ invitation.company.name }} · {{ invitation.role.label }}</p></div></header>
+    <form class="panel form-stack" method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('accept_' ~ token) }}">
+        <button class="button button-primary">Accepter l’invitation</button>
+    </form>
+{% endblock %}

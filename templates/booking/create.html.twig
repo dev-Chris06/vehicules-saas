@@ -1,0 +1,23 @@
+{% extends 'catalog/layout.html.twig' %}
+{% block title %}Demande de réservation · {{ vehicle.name }}{% endblock %}
+{% block catalog %}
+    <a class="back-link" href="{{ path('catalog_vehicle', {id: vehicle.id}) }}">← {{ vehicle.name }}</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Demander une réservation</h1><p>{{ vehicle.name }} · {{ vehicle.company.city }}</p></div></header>
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    {% if not app.user.hasVerifiedPhone() %}
+        <p class="notice">Un numéro vérifié est requis pour envoyer une demande.</p>
+    {% else %}
+        <form class="panel form-stack" method="post">
+            <div class="field-pair">
+                <div class="field"><label for="start">Date de départ</label><input id="start" name="start" type="date" min="{{ today }}" value="{{ start }}" required></div>
+                <div class="field"><label for="end">Date de retour</label><input id="end" name="end" type="date" min="{{ today }}" value="{{ end }}" required></div>
+            </div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking_' ~ vehicle.id) }}">
+            {% if estimate is not null %}
+                <p class="notice">Estimation pour ces dates <strong>{{ estimate|number_format(0, ',', ' ') }} FCFA</strong>. Tu conviendras du prix final avec l’entreprise.</p>
+                <button class="button button-primary" name="operation" value="send">Envoyer la demande</button>
+            {% endif %}
+            <button class="button {{ estimate is null ? 'button-primary' : 'button-quiet' }}" name="operation" value="estimate">Vérifier les dates et le prix</button>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'company/layout.html.twig' %}
+
+{% block title %}Entreprises à vérifier{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro">
+        <div><h1>Entreprises à vérifier</h1><p>{{ companies|length }} dossier{{ companies|length > 1 ? 's' : '' }} en attente</p></div>
+    </header>
+    {% for notice in app.flashes('notice') %}<p class="notice" role="status">{{ notice }}</p>{% endfor %}
+    {% for error in app.flashes('error') %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="review-list admin-worklist">
+        {% for company in companies %}
+            <section class="panel admin-dossier" data-reveal>
+                <div class="admin-dossier-data">
+                <h2>{{ company.name }}{% if company.slug starts with 'demo-' %} <span class="demo-chip">Démo</span>{% endif %}</h2>
+                <dl class="data-list">
+                    <div><dt>Ville</dt><dd>{{ company.city }}</dd></div>
+                    {% if company.phone %}<div><dt>Téléphone</dt><dd>{{ company.phone }}</dd></div>{% endif %}
+                    {% if company.taxIdentifier %}<div><dt>Identifiant fiscal</dt><dd>{{ company.taxIdentifier }}</dd></div>{% endif %}
+                    {% if company.description %}<div><dt>Description</dt><dd>{{ company.description }}</dd></div>{% endif %}
+                    <div><dt>Pièce d’identité</dt><dd>{% if company.identityDocument %}<a href="{{ path('admin_company_document', {id: company.id}) }}">Télécharger</a>{% else %}Manquante{% endif %}</dd></div>
+                </dl>
+                </div>
+                <form class="form-stack review-form" method="post" action="{{ path('admin_company_decision', {id: company.id}) }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('company_decision_' ~ company.id) }}">
+                    <div class="field"><label for="reason-{{ company.id }}">Motif en cas de refus</label><input id="reason-{{ company.id }}" name="reason" maxlength="500"></div>
+                    <div class="button-row">
+                        {% if company.identityDocument %}<button class="button button-primary" name="decision" value="approve">Valider et démarrer l’essai</button>{% endif %}
+                        <button class="button button-quiet" name="decision" value="reject">Refuser</button>
+                    </div>
+                </form>
+            </section>
+        {% else %}
+            <p class="empty-state">Aucun dossier en attente.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

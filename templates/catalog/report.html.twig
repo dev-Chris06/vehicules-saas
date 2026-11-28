@@ -1,0 +1,15 @@
+{% extends 'catalog/layout.html.twig' %}
+{% block title %}Signalement{% endblock %}
+{% block catalog %}
+    <header class="page-heading" data-motion="intro"><div><h1>Faire un signalement</h1><p>{{ name }}</p></div></header>
+    {% if submitted %}
+        <p class="notice" role="status">Ton signalement a été transmis à l’administration.</p>
+    {% else %}
+        {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+        <form class="panel form-stack" method="post">
+            <div class="field"><label for="reason">Motif du signalement</label><textarea id="reason" name="reason" maxlength="1000" required></textarea></div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('report_' ~ key) }}">
+            <button class="button button-primary">Envoyer le signalement</button>
+        </form>
+    {% endif %}
+{% endblock %}

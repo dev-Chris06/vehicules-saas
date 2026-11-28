@@ -1,0 +1,90 @@
+{% extends 'company/layout.html.twig' %}
+
+{% block title %}{{ vehicle ? vehicle.name : 'Ajouter un véhicule' }}{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('fleet_index', {slug: company.slug}) }}">← Parc de véhicules</a>
+    <header class="page-heading" data-motion="intro"><div><h1>{{ vehicle ? vehicle.name : 'Ajouter un véhicule' }}</h1><p>{{ company.name }}</p></div></header>
+    {% for notice in app.flashes('notice') %}<p class="notice" role="status">{{ notice }}</p>{% endfor %}
+    {% for message in app.flashes('error') %}<p class="notice notice-error" role="alert">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    {% if vehicle and vehicle.moderationHidden %}<p class="notice notice-error">Cette annonce a été masquée par la modération.</p>{% endif %}
+    {% if not editable %}<p class="notice">Cette fiche est en lecture seule.</p>{% endif %}
+    {% if vehicle %}<div class="page-actions"><a class="button button-quiet" href="{{ path('booking_schedule', {slug: company.slug, id: vehicle.id}) }}">Consulter le planning</a></div>{% endif %}
+    <div class="detail-grid">
+        <form class="panel form-stack" method="post">
+            <fieldset class="form-stack" {% if not editable %}disabled{% endif %}>
+                <legend>Fiche du véhicule</legend>
+                <div class="field-pair">
+                    <div class="field"><label for="type">Type</label><select id="type" name="type" required>
+                        <option value="">Choisir</option>
+                        {% for item in types %}<option value="{{ item }}"{% if values.type == item %} selected{% endif %}>{{ item }}</option>{% endfor %}
+                    </select></div>
+                    <div class="field"><label for="mode">Annonce</label><select id="mode" name="mode" required>
+                        <option value="">Choisir</option>
+                        {% for item in modes %}<option value="{{ item }}"{% if values.mode == item %} selected{% endif %}>{{ item|capitalize }}</option>{% endfor %}
+                    </select></div>
+                </div>
+                <div class="field-pair">
+                    {% for key, label in {brand: 'Marque', model: 'Modèle', year: 'Année', mileage: 'Kilométrage', plate: 'Immatriculation (privée)', dailyRate: 'Tarif journalier (FCFA)', salePrice: 'Prix de vente (FCFA)'} %}
+                        <div class="field"><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ attribute(values, key) }}" {% if key in ['year', 'mileage', 'dailyRate', 'salePrice'] %}inputmode="numeric"{% endif %} {% if key not in ['dailyRate', 'salePrice'] %}required{% endif %}></div>
+                    {% endfor %}
+                </div>
+                <div class="field-pair">
+                    {% for key, label in {fuel: 'Carburant', transmission: 'Boîte', seats: 'Places', engine: 'Cylindrée (cm³)', color: 'Couleur', condition: 'État du véhicule', weekendRate: 'Tarif samedi + dimanche (FCFA)', weeklyRate: 'Tarif semaine (FCFA)', includedMileage: 'Kilométrage inclus (km)', deposit: 'Caution indicative (FCFA)'} %}
+                        <div class="field"><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ attribute(values, key) }}" {% if key in ['seats', 'engine', 'weekendRate', 'weeklyRate', 'includedMileage', 'deposit'] %}inputmode="numeric"{% endif %}></div>
+                    {% endfor %}
+                </div>
+                <div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="4" maxlength="2500" required>{{ values.description }}</textarea></div>
+            </fieldset>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('fleet_edit_' ~ company.slug ~ '_' ~ (vehicle ? vehicle.id : '')) }}">
+            {% if editable %}<button class="button button-primary" type="submit">Enregistrer la fiche <span aria-hidden="true">→</span></button>{% endif %}
+        </form>
+
+        {% if vehicle %}
+            {% set action_url = path('fleet_action', {slug: company.slug, id: vehicle.id}) %}
+            {% set action_token = csrf_token('fleet_action_' ~ vehicle.id) %}
+            <section class="panel fleet-side">
+                <h2>Photos et publication</h2>
+                <p class="muted">{{ vehicle.photos|length }} / 10 photos. Trois photos sont requises pour publier.</p>
+                <div class="fleet-photos">
+                    {% for photo in vehicle.photos %}
+                        <div class="photo-tile">
+                            <img loading="lazy" src="{{ path('fleet_photo', {slug: company.slug, id: vehicle.id, name: photo}) }}" alt="Photo {{ loop.index }} de {{ vehicle.name }}">
+                            {% if editable %}
+                                <form class="button-row" action="{{ action_url }}" method="post">
+                                    <input type="hidden" name="_csrf_token" value="{{ action_token }}"><input type="hidden" name="photo" value="{{ photo }}">
+                                    {% if not loop.first %}<button class="button button-quiet" name="operation" value="cover">Mettre en couverture</button>{% endif %}
+                                    <button class="button button-quiet" name="operation" value="remove">Retirer</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if editable %}
+                    <form class="form-stack" action="{{ action_url }}" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="_csrf_token" value="{{ action_token }}">
+                        <div class="field"><label for="photos">Ajouter des photos</label><input id="photos" name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple required></div>
+                        <button class="button button-quiet" name="operation" value="upload">Importer les photos</button>
+                    </form>
+                    {% if active and vehicle.salePrice %}
+                        <form class="form-stack" action="{{ action_url }}" method="post">
+                            <input type="hidden" name="_csrf_token" value="{{ action_token }}">
+                            <div class="field"><label for="saleStatus">État de la vente</label><select id="saleStatus" name="saleStatus">{% for key, label in saleStates %}<option value="{{ key }}"{% if key == vehicle.saleStatus %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+                            <button class="button button-quiet" name="operation" value="sale_status">Mettre à jour la vente</button>
+                        </form>
+                    {% endif %}
+                    <form class="button-row fleet-status" action="{{ action_url }}" method="post">
+                        <input type="hidden" name="_csrf_token" value="{{ action_token }}">
+                        {% if vehicle.published %}
+                            <button class="button button-quiet" name="operation" value="hide">Masquer l’annonce</button>
+                        {% elseif not vehicle.moderationHidden %}
+                            <button class="button button-primary" name="operation" value="publish">Publier l’annonce</button>
+                        {% endif %}
+                        <button class="button button-quiet" name="operation" value="maintenance">{{ vehicle.maintenance ? 'Sortir de maintenance' : 'Mettre en maintenance' }}</button>
+                        <button class="button button-quiet" name="operation" value="archive">Archiver</button>
+                    </form>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

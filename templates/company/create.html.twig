@@ -1,0 +1,30 @@
+{% extends 'company/layout.html.twig' %}
+
+{% block title %}Créer une entreprise{% endblock %}
+{% block workspace %}
+    <a href="{{ path('company_index') }}" class="back-link">← Mes entreprises</a>
+    <header class="page-heading" data-motion="intro">
+        <div>
+            <h1>Créer une entreprise</h1>
+            <p>L’essai de {{ trialDays }} jours commence après la validation du dossier.</p>
+        </div>
+    </header>
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="panel form-stack" method="post" action="{{ path('company_create') }}" enctype="multipart/form-data">
+        <div class="field"><label for="name">Nom de l’entreprise</label><input id="name" name="name" value="{{ values.name }}" maxlength="150" required></div>
+        <div class="field"><label for="city">Ville</label><select id="city" name="city" required>
+            <option value="">Choisir une ville</option>
+            {% for city in cities %}<option value="{{ city }}" {% if values.city == city %}selected{% endif %}>{{ city }}</option>{% endfor %}
+        </select></div>
+        <div class="field"><label for="phone">Téléphone professionnel</label><input id="phone" type="tel" name="phone" value="{{ values.phone }}" autocomplete="tel" maxlength="24" required></div>
+        <div class="field"><label for="description">Description (facultatif)</label><textarea id="description" name="description" rows="4" maxlength="1000">{{ values.description }}</textarea></div>
+        <div class="field"><label for="taxId">Identifiant fiscal (si disponible)</label><input id="taxId" name="taxId" value="{{ values.taxId }}" maxlength="50"></div>
+        <div class="field">
+            <label for="identityDocument">Pièce d’identité du responsable</label>
+            <input id="identityDocument" type="file" name="identityDocument" accept="application/pdf,image/jpeg,image/png" aria-describedby="document-hint" required>
+            <small id="document-hint">PDF, JPEG ou PNG, 8 Mo maximum. Seule l’administration peut télécharger ce document pour vérifier ton dossier.</small>
+        </div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('company_create') }}">
+        <button class="button button-primary" type="submit">Envoyer le dossier <span aria-hidden="true">→</span></button>
+    </form>
+{% endblock %}

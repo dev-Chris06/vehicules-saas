@@ -1,0 +1,17 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Laisser un avis{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('booking_user') }}">← Mes demandes</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Laisser un avis</h1><p>{{ booking.vehicle.name }} · {{ booking.vehicle.company.name }}</p></div></header>
+    {% if existing %}
+        <p class="notice" role="status">{{ existing.visible ? 'Ton avis est publié.' : 'Ton avis a été transmis à la modération.' }}</p>
+    {% else %}
+        {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+        <form class="panel form-stack" method="post">
+            <div class="field"><label for="rating">Note (sur 5)</label><select id="rating" name="rating">{% for rating in 5..1 %}<option>{{ rating }}</option>{% endfor %}</select></div>
+            <div class="field"><label for="comment">Commentaire</label><textarea id="comment" name="comment" maxlength="1200" required></textarea></div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('review_' ~ booking.id) }}">
+            <button class="button button-primary">Envoyer l’avis</button>
+        </form>
+    {% endif %}
+{% endblock %}

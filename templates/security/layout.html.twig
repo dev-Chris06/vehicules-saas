@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block page_class %}auth-page{% endblock %}
+
+{% block body %}
+    <main id="contenu" class="auth-layout">
+        <section class="auth-content" aria-labelledby="auth-title">
+            {{ include('ui/_brand.html.twig', {home: path('catalog_index')}) }}
+            <div class="auth-form" data-motion="intro">
+                {% block auth_content %}{% endblock %}
+            </div>
+            <footer class="auth-footer">Cotonou <span aria-hidden="true">·</span> Abomey-Calavi</footer>
+        </section>
+        <aside class="auth-aside" aria-label="La plateforme">
+            <img class="auth-photo" data-motion="photo" src="/assets/cotonou-road-1200.webp" srcset="/assets/cotonou-road-700.webp 700w, /assets/cotonou-road-1200.webp 1200w" sizes="(max-width: 760px) 1px, 50vw" width="1200" height="800" alt="" loading="lazy">
+            <div class="auth-aside-content">
+                <h2>Location et vente de véhicules au Bénin.</h2>
+                <p>Cotonou et Abomey-Calavi</p>
+            </div>
+        </aside>
+    </main>
+{% endblock %}

@@ -1,0 +1,18 @@
+@import "tailwindcss" source(none);
+@import "./structure.css";
+@import "./theme.css";
+@import "./motion.css";
+
+@source "../../templates";
+@source "../../public/assets/ui.js";
+
+@theme {
+    --font-sans: Manrope, "Segoe UI", system-ui, sans-serif;
+    --color-pine-950: #123528;
+    --color-pine-900: #164533;
+    --color-pine-800: #1e5a42;
+    --color-fern-100: #dfebdd;
+    --color-fern-50: #edf3e9;
+    --color-citrus: #daeea0;
+    --color-parchment: #fffcf0;
+}

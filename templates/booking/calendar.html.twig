@@ -1,0 +1,30 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Planning du parc{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('company_show', {slug: company.slug}) }}">← {{ company.name }}</a>
+    <header class="page-heading" data-motion="intro">
+        <div><h1>Planning du parc</h1><p>Mois du {{ start|date('m/Y') }} · Les dates de retour libèrent le créneau.</p></div>
+        <div class="button-row">
+            <a class="button button-quiet" href="{{ path('company_calendar', {slug: company.slug, month: start|date_modify('-1 month')|date('Y-m')}) }}">Mois précédent</a>
+            <a class="button button-quiet" href="{{ path('company_calendar', {slug: company.slug, month: end|date('Y-m')}) }}">Mois suivant</a>
+        </div>
+    </header>
+    {% if vehicles %}
+        <div class="calendar-scroll" tabindex="0" aria-label="Planning horizontal">
+            <table class="calendar-table">
+                <thead><tr><th scope="col">Véhicule</th>{% for day in 1..start|date('t') %}<th scope="col">{{ day }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for vehicle in vehicles %}
+                        <tr>
+                            <th scope="row"><a href="{{ path('booking_schedule', {slug: company.slug, id: vehicle.id}) }}">{{ vehicle.name }}</a></th>
+                            {% for day in 1..start|date('t') %}
+                                {% set state = occupied[vehicle.id][day]|default('Libre') %}
+                                <td class="{{ state != 'Libre' ? 'calendar-busy' : '' }}" aria-label="{{ state }}" title="{{ state }}">{{ state != 'Libre' ? '●' : '·' }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}<p class="empty-state">Aucun véhicule à afficher.</p>{% endif %}
+{% endblock %}

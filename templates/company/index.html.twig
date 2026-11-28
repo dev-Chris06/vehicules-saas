@@ -1,0 +1,38 @@
+{% extends 'company/layout.html.twig' %}
+
+{% block title %}Mes entreprises{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro">
+        <div>
+            <h1>Mes entreprises</h1>
+            <p>Retrouve les entreprises auxquelles tu as accès.</p>
+        </div>
+        {% if app.user.hasVerifiedPhone() %}
+            <a class="button button-primary" href="{{ path('company_create') }}">Créer une entreprise <span aria-hidden="true">+</span></a>
+        {% endif %}
+    </header>
+    <ul class="company-list company-board">
+        {% for membership in memberships %}
+            <li data-reveal>
+                <a class="company-card" href="{{ path('company_show', {slug: membership.company.slug}) }}">
+                    <span class="company-icon" aria-hidden="true">{{ membership.company.name|first|upper }}</span>
+                    <span class="company-label">
+                        <strong>{{ membership.company.name }}</strong>
+                        <small>{{ membership.company.city }} · {{ membership.company.statusLabel }}</small>
+                    </span>
+                    <span class="role-pill">{{ membership.role.label }}</span>
+                    <span class="company-arrow" aria-hidden="true">↗</span>
+                </a>
+            </li>
+        {% else %}
+            <li class="empty-state account-empty">
+                <strong>Tu n’es membre d’aucune entreprise pour le moment.</strong>
+                <div class="button-row">
+                    <a class="button button-quiet" href="{{ path('booking_user') }}">Mes demandes</a>
+                    <a class="button button-quiet" href="{{ path('catalog_index') }}">Consulter le catalogue</a>
+                    {% if is_granted('ROLE_PLATFORM_ADMIN') %}<a class="button button-primary" href="{{ path('admin_companies') }}">Console d’administration</a>{% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}

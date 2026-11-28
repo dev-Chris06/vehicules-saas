@@ -1,0 +1,16 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Modération des avis{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro"><div><h1>Modération des avis</h1></div></header>
+    <div class="review-list">
+        {% for review in reviews %}
+            <form class="panel form-stack" method="post" action="{{ path('admin_review_moderate', {id: review.id}) }}">
+                <h2>{{ review.booking.vehicle.company.name }} · {{ review.rating }}/5</h2>
+                <p class="vehicle-description">{{ review.comment }}</p>
+                <p class="muted">{{ review.visible ? 'Publié' : (review.moderated ? 'Masqué' : 'À vérifier') }}</p>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('mod_review_' ~ review.id) }}">
+                <div class="button-row"><button class="button button-primary" name="decision" value="publish">Publier</button><button class="button button-quiet" name="decision" value="hide">Masquer</button></div>
+            </form>
+        {% else %}<p class="empty-state">Aucun avis enregistré.</p>{% endfor %}
+    </div>
+{% endblock %}

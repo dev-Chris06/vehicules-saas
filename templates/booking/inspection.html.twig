@@ -1,0 +1,36 @@
+{% extends 'company/layout.html.twig' %}
+{% set heading = phase == 'depart' ? 'État des lieux de départ' : 'État des lieux de retour' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('booking_company', {slug: booking.vehicle.company.slug}) }}">← Réservations</a>
+    <header class="page-heading" data-motion="intro"><div><h1>{{ heading }}</h1><p>{{ booking.vehicle.name }} · {{ booking.clientLabel }}</p></div></header>
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    {% if inspection %}
+        <section class="panel">
+            <dl class="data-list">
+                <div><dt>Kilométrage</dt><dd>{{ inspection.mileage|number_format(0, ',', ' ') }} km</dd></div>
+                <div><dt>Carburant</dt><dd>{{ inspection.fuel }} %</dd></div>
+                {% if inspection.notes %}<div><dt>Remarques</dt><dd>{{ inspection.notes }}</dd></div>{% endif %}
+            </dl>
+            <div class="fleet-photos">
+                {% for photo in inspection.photos %}
+                    <div class="photo-tile"><img loading="lazy" src="{{ path('inspection_photo', {slug: booking.vehicle.company.slug, id: booking.id, phase: phase, name: photo}) }}" alt="Photo {{ loop.index }} de l’état des lieux"></div>
+                {% endfor %}
+            </div>
+        </section>
+    {% else %}
+        <form class="panel form-stack" method="post" enctype="multipart/form-data">
+            <div class="field"><label for="mileage">Kilométrage</label><input id="mileage" name="mileage" type="number" min="0" max="10000000" inputmode="numeric" required></div>
+            <div class="field"><label for="fuel">Niveau de carburant (%)</label><input id="fuel" name="fuel" type="number" min="0" max="100" inputmode="numeric" required></div>
+            {% if phase == 'depart' %}<div class="field"><label for="price">Prix convenu avec le client (FCFA)</label><input id="price" name="price" type="number" min="0" max="2000000000" inputmode="numeric" required></div>{% endif %}
+            <div class="field"><label for="notes">Remarques</label><textarea id="notes" name="notes" maxlength="2000"></textarea></div>
+            <div class="field photo-upload">
+                <label for="photos">Photos du véhicule (1 à 5)</label>
+                <input id="photos" name="photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple data-file-summary="photo-selection" required>
+                <p id="photo-selection" aria-live="polite" class="photo-selection">Aucune photo choisie.</p>
+            </div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('inspection_' ~ booking.id ~ '_' ~ phase) }}">
+            <button class="button button-primary" data-wait-label="Enregistrement en cours…">Enregistrer l’état des lieux</button>
+        </form>
+    {% endif %}
+{% endblock %}

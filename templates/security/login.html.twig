@@ -1,0 +1,27 @@
+{% extends 'security/layout.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+{% block auth_content %}
+    <h1 id="auth-title">Connexion</h1>
+    <p class="muted introduction">Accède à ton compte.</p>
+    {% for notice in app.flashes('notice') %}
+        <p class="notice" role="status">{{ notice }}</p>
+    {% endfor %}
+    {% if has_error %}
+        <p class="notice notice-error" role="alert">Connexion impossible. Vérifie tes identifiants ou réessaie plus tard.</p>
+    {% endif %}
+    <form method="post" action="{{ path('app_login') }}" class="form-stack">
+        <div class="field">
+            <label for="identifier">Adresse e-mail ou numéro de téléphone</label>
+            <input id="identifier" name="_username" value="{{ last_identifier }}" autocomplete="username" required>
+        </div>
+        <div class="field">
+            <label for="password">Mot de passe</label>
+            <input id="password" name="_password" type="password" autocomplete="current-password" required>
+        </div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <button class="button button-primary" type="submit">Se connecter <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="switch-link"><a href="{{ path('password_reset') }}">Mot de passe oublié ?</a></p>
+    <p class="switch-link">Première visite ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
+{% endblock %}

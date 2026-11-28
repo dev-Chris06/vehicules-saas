@@ -1,0 +1,42 @@
+[data-submit-feedback] { position: relative; }
+[data-submitting] { cursor: progress; }
+[data-submit-feedback]::after {
+    content: "";
+    display: none;
+    position: absolute;
+    right: .7rem;
+    top: 50%;
+    margin-top: -.44rem;
+    width: .88rem;
+    height: .88rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+}
+[data-submitting][data-submit-feedback] { padding-right: 2.15rem; }
+[data-submitting][data-submit-feedback]::after { display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-motion="intro"] { animation: arrive .62s cubic-bezier(.2,.7,.25,1) both; }
+    [data-motion="intro"][data-motion-delay] { animation-delay: .11s; }
+    [data-motion="photo"] { animation: photo-arrive .9s cubic-bezier(.2,.7,.25,1) both; }
+    [data-motion="ready"] { animation: arrive .52s cubic-bezier(.2,.7,.25,1) both; }
+    .advanced-search[open] .advanced-fields, .queue-more[open] .queue-more-content { animation: arrive .28s cubic-bezier(.2,.7,.25,1) both; }
+    .notice[role="status"] { animation: arrive .38s cubic-bezier(.2,.7,.25,1) both; }
+    [data-submitting][data-submit-feedback]::after { animation: spin .7s linear infinite; }
+
+    @keyframes arrive {
+        from { opacity: 0; transform: translateY(.9rem); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes photo-arrive {
+        from { opacity: .45; transform: scale(1.055); }
+        to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .vehicle-card:hover .vehicle-card-media img, .vehicle-card:focus-visible .vehicle-card-media img { transform: none; }
+}

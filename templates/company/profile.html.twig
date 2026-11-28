@@ -1,0 +1,16 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Profil de l’entreprise{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('company_show', {slug: company.slug}) }}">← {{ company.name }}</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Profil de l’entreprise</h1><p>Ces informations alimentent le mini-site public.</p></div></header>
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    <form class="panel form-stack" method="post" enctype="multipart/form-data">
+        <div class="field"><label for="name">Nom</label><input id="name" name="name" value="{{ values.name }}" maxlength="150" required></div>
+        <div class="field"><label for="city">Ville</label><select id="city" name="city">{% for city in cities %}<option{% if city == values.city %} selected{% endif %}>{{ city }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="phone">Téléphone professionnel</label><input id="phone" name="phone" type="tel" value="{{ values.phone }}" maxlength="24" required></div>
+        <div class="field"><label for="description">Description</label><textarea id="description" name="description" maxlength="1000">{{ values.description }}</textarea></div>
+        <div class="field"><label for="logo">{{ company.logo ? 'Remplacer le logo' : 'Logo (facultatif)' }}</label><input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp"></div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('profile_' ~ company.slug) }}">
+        <button class="button button-primary">Enregistrer le profil</button>
+    </form>
+{% endblock %}

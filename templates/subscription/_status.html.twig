@@ -1,0 +1,2 @@
+{% set labels = {pending: 'En attente', rejected: 'Refusée', trial: 'Essai', active: 'Actif', expired: 'Expiré', suspended: 'Suspendu'} %}
+{{ attribute(labels, status) }}

@@ -1,0 +1,5 @@
+<dl class="data-list">
+    <div><dt>Dates</dt><dd>{{ booking.startsOn|date('d/m/Y') }} au {{ booking.endsOn|date('d/m/Y') }}</dd></div>
+    {% if booking.estimatedPrice is not null %}<div><dt>Estimation</dt><dd>{{ booking.estimatedPrice|number_format(0, ',', ' ') }} FCFA</dd></div>{% endif %}
+    {% if booking.reason %}<div><dt>Motif</dt><dd>{{ booking.reason }}</dd></div>{% endif %}
+</dl>

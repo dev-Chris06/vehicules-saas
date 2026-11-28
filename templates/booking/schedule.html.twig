@@ -1,0 +1,31 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Planning · {{ vehicle.name }}{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('fleet_edit', {slug: vehicle.company.slug, id: vehicle.id}) }}">← {{ vehicle.name }}</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Planning du véhicule</h1><p>{{ vehicle.name }}</p></div></header>
+    {{ include('booking/_flashes.html.twig') }}
+    <div class="detail-grid">
+        <section class="panel">
+            <h2>Périodes occupées</h2>
+            <ul class="company-list">
+                {% for booking in bookings %}<li>{{ booking.startsOn|date('d/m/Y') }} au {{ booking.endsOn|date('d/m/Y') }} · {{ booking.status.label }}</li>
+                {% else %}<li>Aucune période bloquée.</li>{% endfor %}
+            </ul>
+        </section>
+        {% if editable %}
+            <form class="panel form-stack" method="post">
+                <h2>Bloquer une période</h2>
+                <div class="field-pair">
+                    <div class="field"><label for="start">Début</label><input id="start" name="start" type="date" min="{{ today }}" required></div>
+                    <div class="field"><label for="end">Fin</label><input id="end" name="end" type="date" min="{{ today }}" required></div>
+                </div>
+                <div class="field"><label for="client">Nom du client (réservation manuelle)</label><input id="client" name="client" maxlength="150"></div>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('schedule_' ~ vehicle.id) }}">
+                <div class="button-row">
+                    <button class="button button-primary" name="operation" value="block">Bloquer les dates</button>
+                    {% if vehicle.dailyRate %}<button class="button button-quiet" name="operation" value="manual">Créer une réservation</button>{% endif %}
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

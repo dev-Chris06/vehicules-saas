@@ -1,0 +1,29 @@
+{% extends 'security/layout.html.twig' %}
+
+{% block title %}Vérification du téléphone{% endblock %}
+{% block auth_content %}
+    <h1 id="auth-title">Vérifie ton téléphone</h1>
+    <p class="muted introduction">Saisis le code à six chiffres associé au <strong>{{ phone }}</strong>.</p>
+    {% for code in app.flashes('local_phone_code') %}
+        <p class="notice" role="status">Code de test local <strong data-local-code>{{ code }}</strong></p>
+    {% endfor %}
+    {% for code in app.flashes('local_email_code') %}
+        <p class="notice" role="status">Code e-mail de test <strong data-local-email-code>{{ code }}</strong></p>
+    {% endfor %}
+    {% if error %}
+        <p class="notice notice-error" role="alert">{{ error }}</p>
+    {% endif %}
+    <form method="post" action="{{ path('app_verify_phone') }}" class="form-stack">
+        <div class="field">
+            <label for="code">Code de vérification</label>
+            <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" class="code-input" required>
+            <small>Le code expire après dix minutes.</small>
+        </div>
+        {% if email %}
+            <div class="field"><label for="emailCode">Code envoyé à {{ email }}</label><input id="emailCode" name="emailCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
+        {% endif %}
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('verify_phone') }}">
+        <button class="button button-primary" type="submit">Vérifier le code <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="switch-link"><a href="{{ path('app_register') }}">Recommencer l’inscription</a></p>
+{% endblock %}

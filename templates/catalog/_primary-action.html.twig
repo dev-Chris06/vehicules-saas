@@ -1,0 +1,5 @@
+{% if sale and vehicle.saleStatus == 'available' %}
+    <a class="button button-primary" href="{{ path('sale_request', {id: vehicle.id}) }}">Faire une demande d’achat <span aria-hidden="true">↗</span></a>
+{% elseif not sale %}
+    <a class="button button-primary" href="{{ path('booking_create', bookingParams) }}">{{ available is same as(false) ? 'Modifier les dates' : 'Demander une réservation' }} <span aria-hidden="true">↗</span></a>
+{% endif %}

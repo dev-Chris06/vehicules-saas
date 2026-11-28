@@ -1,0 +1,23 @@
+{% extends 'company/layout.html.twig' %}
+
+{% block title %}Parc de {{ company.name }}{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('company_show', {slug: company.slug}) }}">← {{ company.name }}</a>
+    <header class="page-heading" data-motion="intro">
+        <div><h1>Parc de véhicules</h1><p>{{ company.name }} · {{ company.city }}</p></div>
+        {% if editable %}<a class="button button-primary" href="{{ path('fleet_create', {slug: company.slug}) }}">Ajouter un véhicule <span aria-hidden="true">+</span></a>{% endif %}
+    </header>
+    {% if not editable %}<p class="notice">Le parc reste consultable en lecture seule.</p>{% endif %}
+    <ul class="company-list">
+        {% for vehicle in vehicles %}
+            <li><a class="company-card" href="{{ path('fleet_edit', {slug: company.slug, id: vehicle.id}) }}">
+                <span class="company-icon" aria-hidden="true">{{ vehicle.brand|first|upper }}</span>
+                <span class="company-label"><strong>{{ vehicle.name }}</strong><small>{{ vehicle.type }} · {{ vehicle.mode|capitalize }}</small></span>
+                <span class="role-pill">{{ vehicle.archived ? 'Archivé' : (vehicle.maintenance ? 'Maintenance' : (vehicle.published ? 'Publié' : 'Brouillon')) }}</span>
+                <span class="company-arrow" aria-hidden="true">↗</span>
+            </a></li>
+        {% else %}
+            <li class="empty-state">Aucun véhicule dans le parc.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

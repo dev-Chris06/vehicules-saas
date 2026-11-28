@@ -1,0 +1,94 @@
+{% extends 'catalog/layout.html.twig' %}
+{% block page_class %}public-page{% if mode == 'location' or vehicle.saleStatus == 'available' %} listing-dock-page{% endif %}{% endblock %}
+{% block title %}{{ vehicle.name }} · {{ vehicle.company.city }}{% endblock %}
+{% block stylesheets %}
+    <link rel="canonical" href="{{ url('catalog_vehicle', {id: vehicle.id}) }}">
+    <meta name="description" content="{{ vehicle.description|striptags|slice(0, 155) }}">
+    <meta property="og:title" content="{{ vehicle.name }} · {{ vehicle.company.city }}">
+    <meta property="og:url" content="{{ url('catalog_vehicle', {id: vehicle.id}) }}">
+    <meta property="og:image" content="{{ url('catalog_photo', {id: vehicle.id, name: vehicle.photos|first}) }}">
+    <script src="/assets/gallery.js" defer></script>
+{% endblock %}
+{% block catalog %}
+    {% set sale = mode == 'vente' %}
+    {% set shareUrl = url('catalog_vehicle', {id: vehicle.id}) %}
+    <a class="back-link" href="{{ path('catalog_index', returnParams) }}#resultats">← Retour aux résultats</a>
+    <header class="vehicle-title" data-motion="intro">
+        <div>
+            <p>{{ vehicle.company.city }} <span aria-hidden="true">·</span> {{ vehicle.type }} <span aria-hidden="true">·</span> {{ vehicle.year }}</p>
+            <h1>{{ vehicle.name }}</h1>{% if vehicle.company.slug starts with 'demo-' %}<span class="demo-chip mt-2">Véhicule de démonstration</span>{% endif %}
+        </div>
+        {% if vehicle.dailyRate and vehicle.salePrice %}
+            <nav class="intent-switch" aria-label="Choisir location ou achat">
+                <a href="{{ path('catalog_vehicle', returnParams|merge({id: vehicle.id, mode: 'location'})) }}" {% if not sale %}aria-current="true"{% endif %}>Location</a>
+                <a href="{{ path('catalog_vehicle', returnParams|merge({id: vehicle.id, mode: 'vente'})) }}" {% if sale %}aria-current="true"{% endif %}>Achat</a>
+            </nav>
+        {% endif %}
+    </header>
+    <div class="listing-layout">
+        <section class="listing-gallery" data-gallery aria-label="Photos du véhicule">
+            <a class="listing-primary-image" data-gallery-main href="{{ path('catalog_photo', {id: vehicle.id, name: vehicle.photos|first}) }}">
+                <img src="{{ path('catalog_photo', {id: vehicle.id, name: vehicle.photos|first}) }}" width="960" height="640" alt="Photo 1 de {{ vehicle.name }}" fetchpriority="high">
+            </a>
+            <ul class="listing-thumbs">
+                {% for photo in vehicle.photos %}
+                    {% set photoUrl = path('catalog_photo', {id: vehicle.id, name: photo}) %}
+                    <li><a href="{{ photoUrl }}" data-gallery-thumb aria-label="Afficher la photo {{ loop.index }}"{% if loop.first %} aria-current="true"{% endif %}><img loading="lazy" src="{{ photoUrl }}" width="132" height="90" alt="Photo {{ loop.index }} de {{ vehicle.name }}"></a></li>
+                {% endfor %}
+            </ul>
+        </section>
+        <aside class="listing-contact" data-motion="intro" data-motion-delay aria-label="{{ sale ? 'Achat du véhicule' : 'Réservation du véhicule' }}">
+            <div class="listing-price">
+                {% if sale %}
+                    <span class="value-label">Prix de vente · {{ vehicle.saleLabel }}</span>
+                    <p><strong>{{ vehicle.salePrice|number_format(0, ',', ' ') }}</strong> FCFA</p>
+                {% elseif rentalDates %}
+                    <span class="value-label">Estimation · {{ rentalDates.days }} jour{{ rentalDates.days > 1 ? 's' : '' }}</span>
+                    <p><strong>{{ estimate|number_format(0, ',', ' ') }}</strong> FCFA</p>
+                    <div class="listing-period">
+                        {{ rentalDates.from|date('d/m/Y', 'Africa/Porto-Novo') }} → {{ rentalDates.until|date('d/m/Y', 'Africa/Porto-Novo') }}
+                    </div>
+                    <span class="listing-availability {{ available ? '' : 'listing-unavailable' }}">{{ available ? 'Disponible sur ces dates' : 'Indisponible sur ces dates' }}</span>
+                {% else %}
+                    <span class="value-label">Tarif journalier indicatif</span>
+                    <p><strong>{{ vehicle.dailyRate|number_format(0, ',', ' ') }}</strong> FCFA <small>/ jour</small></p>
+                {% endif %}
+            </div>
+            <a class="listing-owner" href="{{ path('catalog_company', {slug: vehicle.company.slug}) }}">
+                {% if vehicle.company.logo %}<img src="{{ path('catalog_company_logo', {slug: vehicle.company.slug}) }}" alt="" width="42" height="42">{% else %}<span class="owner-initial" aria-hidden="true">{{ vehicle.company.name|first|upper }}</span>{% endif %}
+                <span><strong>{{ vehicle.company.name }}</strong><small><span aria-hidden="true">✓</span> Entreprise vérifiée</small></span>
+                <span class="card-arrow" aria-hidden="true">↗</span>
+            </a>
+            <div class="listing-actions">
+                {{ include('catalog/_primary-action.html.twig') }}
+                {% if vehicle.company.phone and not (vehicle.company.slug starts with 'demo-') %}
+                    {% set text = 'Bonjour, je souhaite en savoir plus sur votre annonce ' ~ vehicle.name ~ '.' %}
+                    <a class="button button-quiet" href="https://wa.me/{{ vehicle.company.phone|slice(1) }}?text={{ text|url_encode }}">Contacter sur WhatsApp</a>
+                {% endif %}
+            </div>
+            <p class="listing-terms">{{ sale ? 'L’achat et son règlement se concluent directement avec le vendeur.' : 'Le loueur confirme la demande. Vous convenez du prix final et du règlement directement avec lui.' }}</p>
+        </aside>
+        <section class="listing-description" aria-labelledby="specs-title">
+            <h2 id="specs-title">Le véhicule</h2>
+            <dl class="spec-grid">
+                <div><dt>Kilométrage</dt><dd>{{ vehicle.mileage|number_format(0, ',', ' ') }} km</dd></div>
+                {% for key, label in {fuel: 'Carburant', transmission: 'Boîte', seats: 'Places', engine: 'Cylindrée (cm³)', color: 'Couleur', condition: 'État'} %}
+                    {% if attribute(vehicle.details, key) is defined %}<div><dt>{{ label }}</dt><dd>{{ attribute(vehicle.details, key) }}</dd></div>{% endif %}
+                {% endfor %}
+                {% if not sale and vehicle.includedMileage is not null %}<div><dt>Kilométrage inclus</dt><dd>{{ vehicle.includedMileage }} km</dd></div>{% endif %}
+                {% if not sale and vehicle.deposit is not null %}<div><dt>Caution indicative</dt><dd>{{ vehicle.deposit|number_format(0, ',', ' ') }} FCFA</dd></div>{% endif %}
+            </dl>
+            <p class="vehicle-description">{{ vehicle.description }}</p>
+            <footer class="listing-links" aria-label="Partager ou signaler l’annonce">
+                <a href="https://wa.me/?text={{ shareUrl|url_encode }}">Partager sur WhatsApp</a>
+                <a href="https://www.facebook.com/sharer/sharer.php?u={{ shareUrl|url_encode }}">Partager sur Facebook</a>
+                <a href="{{ path('report_submit', {type: 'vehicle', id: vehicle.id}) }}">Signaler l’annonce</a>
+            </footer>
+        </section>
+    </div>
+    {% if not sale or vehicle.saleStatus == 'available' %}
+        <div class="listing-dock" aria-label="Action sur le véhicule">
+            {{ include('catalog/_primary-action.html.twig') }}
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Mon abonnement · {{ company.name }}{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('company_show', {slug: company.slug}) }}">← {{ company.name }}</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Mon abonnement</h1><p>{{ company.name }}</p></div><span class="role-pill">{{ include('subscription/_status.html.twig') }}</span></header>
+    {{ include('booking/_flashes.html.twig') }}
+    {% if status == 'expired' %}<p class="notice notice-error">L’abonnement a expiré. La publication et les nouvelles réservations reprendront après validation du paiement.</p>{% endif %}
+    {% if company.suspensionReason %}<p class="notice notice-error">Motif de suspension · {{ company.suspensionReason }}</p>{% endif %}
+    <div class="detail-grid">
+        <section class="panel">
+            <h2>Accès et souscription</h2>
+            {% if days is not null and status in ['trial', 'active'] %}
+                <p class="introduction muted">{{ days }} jour{{ days == 1 ? '' : 's' }} restant{{ days == 1 ? '' : 's' }}. Dernier jour le {{ company.accessEndsAt|date_modify('-1 day')|date('d/m/Y', 'Africa/Porto-Novo') }}.</p>
+            {% endif %}
+            {% if canSubscribe %}
+                <p class="introduction">Envoie le montant de la durée choisie par mobile money au <strong>{{ settings.mobileNumber }}</strong>, puis renseigne la référence.</p>
+                <form class="form-stack" method="post" enctype="multipart/form-data">
+                    <div class="field"><label for="months">Durée</label><select id="months" name="months">
+                        {% for months in durations %}<option value="{{ months }}">{{ months }} mois · {{ settings.price(months)|number_format(0, ',', ' ') }} FCFA</option>{% endfor %}
+                    </select></div>
+                    <div class="field"><label for="reference">Référence mobile money</label><input id="reference" name="reference" maxlength="80" required></div>
+                    <div class="field"><label for="proof">Justificatif (facultatif)</label><input id="proof" name="proof" type="file" accept="application/pdf,image/jpeg,image/png"></div>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('subscription_' ~ company.slug) }}">
+                    <button class="button button-primary" type="submit">Déclarer le paiement</button>
+                </form>
+            {% elseif company.isVerified and not company.suspensionReason %}
+                <p class="muted">Le paiement est indisponible tant que l’administration configure les instructions.</p>
+            {% endif %}
+        </section>
+        <section class="panel">
+            <h2>Historique</h2>
+            <ul class="company-list">
+                {% for payment in payments %}
+                    <li class="history-item">
+                        <strong>{{ payment.amount|number_format(0, ',', ' ') }} FCFA · {{ payment.months }} mois</strong>
+                        <p>{{ payment.reference }} · {{ payment.statusLabel }}</p>
+                        {% if payment.reason %}<p>{{ payment.reason }}</p>{% endif %}
+                        {% if payment.status == 'approved' %}<a href="{{ path('subscription_receipt', {slug: company.slug, id: payment.id}) }}">Télécharger le reçu PDF</a>{% endif %}
+                    </li>
+                {% else %}<li class="muted">Aucun paiement enregistré.</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+{% endblock %}

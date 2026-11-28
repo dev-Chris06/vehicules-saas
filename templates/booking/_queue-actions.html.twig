@@ -1,0 +1,45 @@
+{% set routeParams = {slug: membership.company.slug, id: booking.id} %}
+{% set token = csrf_token('booking_update_' ~ booking.id) %}
+<div class="queue-actions">
+    {% if status == 'sent' and not agent and active %}
+        <form method="post" action="{{ path('booking_update', routeParams) }}">
+            <input type="hidden" name="_csrf_token" value="{{ token }}">
+            <input type="hidden" name="view" value="{{ view }}">
+            <button class="button button-primary" name="operation" value="accepted">Accepter</button>
+        </form>
+    {% elseif status == 'accepted' and active and booking.startsOn|date('Y-m-d') <= today %}
+        <a class="button button-primary" href="{{ path('inspection_form', routeParams|merge({phase: 'depart'})) }}">État des lieux de départ</a>
+    {% elseif status == 'ongoing' %}
+        <a class="button button-primary" href="{{ path('inspection_form', routeParams|merge({phase: 'retour'})) }}">État des lieux de retour</a>
+    {% endif %}
+    {% if not agent %}
+        <details class="queue-more">
+            <summary>{{ status == 'sent' and active ? 'Détails et refus' : 'Détails' }} <span aria-hidden="true">⌄</span></summary>
+            <div class="queue-more-content">
+                {% if booking.estimatedPrice is not null %}<p>Estimation de la location <strong>{{ booking.estimatedPrice|number_format(0, ',', ' ') }} FCFA</strong></p>{% endif %}
+                {% if booking.reason %}<p>Motif du refus · {{ booking.reason }}</p>{% endif %}
+                {% if status == 'sent' and active %}
+                    <form method="post" action="{{ path('booking_update', routeParams) }}" class="form-stack">
+                        <input type="hidden" name="_csrf_token" value="{{ token }}"><input type="hidden" name="view" value="{{ view }}">
+                        <div class="field"><label for="reason-{{ booking.id }}">Motif du refus</label><input id="reason-{{ booking.id }}" name="reason" maxlength="500" required></div>
+                        <button class="button button-quiet" name="operation" value="rejected">Refuser la demande</button>
+                    </form>
+                {% elseif status in ['accepted', 'blocked'] and active %}
+                    <form method="post" action="{{ path('booking_update', routeParams) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ token }}"><input type="hidden" name="view" value="{{ view }}">
+                        <button class="button button-quiet" name="operation" value="cancelled">{{ status == 'blocked' ? 'Retirer le blocage' : 'Annuler la réservation' }}</button>
+                    </form>
+                {% endif %}
+                {% if booking.client and status in ['accepted', 'ongoing', 'completed'] %}
+                    <a href="{{ path('company_booking_documents', routeParams) }}">Documents du client</a>
+                {% endif %}
+                {% if status in ['ongoing', 'completed'] %}
+                    <a href="{{ path('inspection_company_contract', routeParams) }}">Contrat PDF</a>
+                    <a href="{{ path('inspection_form', routeParams|merge({phase: 'depart'})) }}">Voir l’état des lieux de départ</a>
+                    {% if status == 'completed' %}<a href="{{ path('inspection_form', routeParams|merge({phase: 'retour'})) }}">Voir l’état des lieux de retour</a>{% endif %}
+                {% endif %}
+                <a href="{{ path('report_submit', {type: 'booking', id: booking.id}) }}">Signaler un litige</a>
+            </div>
+        </details>
+    {% endif %}
+</div>

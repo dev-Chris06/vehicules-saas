@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block page_class %}workspace-page{% endblock %}
+
+{% block body %}
+    {% set companyMember = membership is defined and membership.company is defined ? membership : company_membership(app.user, app.request.attributes.get('slug')) %}
+    {% set adminArea = is_granted('ROLE_PLATFORM_ADMIN') and app.current_route starts with 'admin_' %}
+    <header class="workspace-header">
+        <div class="header-inner">
+            {{ include('ui/_brand.html.twig', {home: path('company_index')}) }}
+            <nav class="workspace-nav" aria-label="Navigation principale">
+                <a href="{{ path('catalog_index') }}">Catalogue</a>
+                <a href="{{ path('company_index') }}"{% if app.current_route starts with 'company_' %} aria-current="true"{% endif %}>Mes entreprises</a>
+                <a href="{{ path('booking_user') }}"{% if app.current_route == 'booking_user' %} aria-current="true"{% endif %}>Mes demandes</a>
+                {% if is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('admin_companies') }}"{% if adminArea %} aria-current="true"{% endif %}>Administration</a>{% endif %}
+            </nav>
+            <form method="post" action="{{ path('app_logout') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                <button class="button button-quiet header-action" type="submit">Se déconnecter</button>
+            </form>
+        </div>
+    </header>
+    {{ include('ui/_demo.html.twig') }}
+    {% set scoped = companyMember or adminArea %}
+    <div class="{{ scoped ? 'operations-shell' : 'workspace-shell' }}">
+        {% if companyMember %}{{ include('company/_context-nav.html.twig', {membership: companyMember}) }}{% elseif adminArea %}{{ include('admin/_context-nav.html.twig') }}{% endif %}
+        <main id="contenu" class="workspace-main {{ scoped ? 'operations-main' : '' }}">
+            {% block workspace %}{% endblock %}
+        </main>
+    </div>
+{% endblock %}

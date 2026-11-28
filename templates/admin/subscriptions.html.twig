@@ -1,0 +1,49 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Abonnements · Administration{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro"><div><h1>Abonnements</h1><p>Vérifie les paiements reçus et gère les accès.</p></div><a class="button button-quiet" href="{{ path('admin_subscription_settings') }}">Configurer les tarifs</a></header>
+    {{ include('booking/_flashes.html.twig') }}
+    <div class="detail-grid admin-subscriptions">
+        <div class="review-list">
+            <h2 class="section-banner">Paiements en attente <span>{{ payments|length }}</span></h2>
+            {% for payment in payments %}
+                <form class="panel form-stack" method="post" action="{{ path('admin_payment_review', {id: payment.id}) }}">
+                    <h3>{{ payment.company.name }}</h3>
+                    <p>{{ payment.months }} mois · {{ payment.amount|number_format(0, ',', ' ') }} FCFA</p>
+                    <p>Référence <strong>{{ payment.reference }}</strong> · Destinataire {{ payment.recipientNumber }}</p>
+                    {% if payment.proof %}<a href="{{ path('admin_payment_proof', {id: payment.id}) }}">Télécharger le justificatif</a>{% endif %}
+                    <div class="field"><label for="payment-{{ payment.id }}">Motif en cas de rejet</label><input id="payment-{{ payment.id }}" name="reason" maxlength="500"></div>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('payment_review_' ~ payment.id) }}">
+                    <div class="button-row"><button class="button button-primary" name="decision" value="approved">Valider le paiement</button><button class="button button-quiet" name="decision" value="rejected">Rejeter</button></div>
+                </form>
+            {% else %}<p class="empty-state">Aucun paiement à vérifier.</p>{% endfor %}
+        </div>
+        <div class="review-list">
+            <h2 class="section-banner">Accès des entreprises <span>{{ companies|length }}</span></h2>
+            {% for company in companies %}
+                <form class="panel form-stack" method="post" action="{{ path('admin_company_access', {id: company.id}) }}">
+                    {% set status = company.accessStatusAt(date()) %}
+                    <h3>{{ company.name }}</h3>
+                    <p>{{ include('subscription/_status.html.twig') }}{% if company.accessEndsAt %} · Jusqu’au {{ company.accessEndsAt|date_modify('-1 day')|date('d/m/Y', 'Africa/Porto-Novo') }}{% endif %}</p>
+                    {% if company.isVerified %}
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_company_access_' ~ company.id) }}">
+                        {% if company.suspensionReason %}
+                            <p class="notice notice-error">{{ company.suspensionReason }}</p>
+                            <button class="button button-quiet" name="decision" value="reactivate">Lever la suspension</button>
+                        {% else %}
+                            <div class="field"><label for="reason-{{ company.id }}">Motif de suspension</label><input id="reason-{{ company.id }}" name="reason" maxlength="500" required></div>
+                            <button class="button button-quiet" name="decision" value="suspend">Suspendre l’entreprise</button>
+                        {% endif %}
+                    {% endif %}
+                </form>
+                {% if company.isVerified and not company.paidUntil %}
+                    <form class="panel form-stack" method="post" action="{{ path('admin_company_access', {id: company.id}) }}">
+                        <div class="field"><label for="days-{{ company.id }}">Prolonger l’essai de {{ company.name }} (jours)</label><input id="days-{{ company.id }}" name="days" type="number" min="1" max="365" required></div>
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_company_access_' ~ company.id) }}">
+                        <button class="button button-quiet" name="decision" value="extend_trial">Prolonger l’essai</button>
+                    </form>
+                {% endif %}
+            {% else %}<p class="empty-state">Aucune entreprise enregistrée.</p>{% endfor %}
+        </div>
+    </div>
+{% endblock %}

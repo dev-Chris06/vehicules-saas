@@ -1,0 +1,81 @@
+{% extends 'company/layout.html.twig' %}
+
+{% block title %}{{ membership.company.name }}{% endblock %}
+{% block workspace %}
+    <a href="{{ path('company_index') }}" class="back-link">← Mes entreprises</a>
+    <header class="page-heading" data-motion="intro">
+        <div>
+            <h1>{{ membership.company.name }}</h1>
+            <p>{{ membership.company.city }}</p>
+        </div>
+        <span class="role-pill">{{ membership.role.label }}</span>
+    </header>
+    {{ include('booking/_flashes.html.twig') }}
+    {% set status = membership.company.accessStatusAt(date()) %}
+    {% if status == 'expired' %}<p class="notice notice-error">Accès restreint. L’entreprise pourra retrouver ses annonces et ses outils après validation d’un paiement.</p>{% endif %}
+    {% if membership.company.isAccessEndingSoon(date()) %}<p class="notice">L’accès arrive à échéance dans les sept prochains jours.</p>{% endif %}
+    {% if status == 'suspended' %}<p class="notice notice-error">{{ membership.company.suspensionReason }}</p>{% endif %}
+    <div class="workspace-shortcuts">
+        <a class="workspace-shortcut workspace-shortcut-featured" href="{{ path('booking_company', {slug: membership.company.slug}) }}" data-reveal>
+            <div><strong>{{ membership.role.value == 'agent' ? 'Départs et retours' : 'Réservations' }}</strong><small>{{ membership.role.value == 'agent' ? 'États des lieux du jour' : 'Demandes et échéances' }}</small></div><span aria-hidden="true">↗</span>
+        </a>
+        {% if membership.role.value in ['owner', 'manager'] %}
+            <a class="workspace-shortcut" href="{{ path('fleet_index', {slug: membership.company.slug}) }}" data-reveal><div><strong>Parc de véhicules</strong><small>Annonces et disponibilité</small></div><span aria-hidden="true">↗</span></a>
+            <a class="workspace-shortcut" href="{{ path('company_calendar', {slug: membership.company.slug}) }}" data-reveal><div><strong>Planning</strong><small>Occupation du parc</small></div><span aria-hidden="true">↗</span></a>
+        {% endif %}
+        {% if membership.role.value == 'owner' %}
+            <a class="workspace-shortcut" href="{{ path('subscription_index', {slug: membership.company.slug}) }}" data-reveal><div><strong>Mon abonnement</strong><small>{{ include('subscription/_status.html.twig') }}</small></div><span aria-hidden="true">↗</span></a>
+        {% endif %}
+    </div>
+    <div class="detail-grid dashboard-details">
+    <section class="panel" aria-label="Infos de l’entreprise">
+        <h2>Profil de l’entreprise</h2>
+        <dl class="data-list">
+            <div><dt>Ville</dt><dd>{{ membership.company.city }}</dd></div>
+            <div><dt>Ton rôle</dt><dd>{{ membership.role.label }}</dd></div>
+            <div><dt>Vérification</dt><dd>{{ membership.company.statusLabel }}</dd></div>
+            {% if membership.company.trialEndsAt %}
+                <div><dt>Fin de l’essai</dt><dd>{{ membership.company.trialEndsAt|date_modify('-1 day')|date('d/m/Y', 'Africa/Porto-Novo') }}</dd></div>
+            {% endif %}
+        </dl>
+        {% if membership.company.rejectionReason %}
+            <p class="notice notice-error">{{ membership.company.rejectionReason }}</p>
+        {% endif %}
+        {% if membership.role.value == 'owner' and status in ['pending', 'trial', 'active'] %}
+            <a class="button button-quiet mt-4" href="{{ path('company_profile', {slug: membership.company.slug}) }}">Modifier le profil</a>
+        {% endif %}
+    </section>
+    {% if checklist is not null %}
+        <section class="panel">
+            <h2>Check-list de démarrage</h2>
+            <ul class="company-list">
+                <li>{{ checklist.published >= 3 ? '✓' : '○' }} Publier trois véhicules · {{ min(3, checklist.published) }} / 3</li>
+                <li>{{ membership.company.siteShared ? '✓' : '○' }} Partager le <a href="{{ path('catalog_company', {slug: membership.company.slug}) }}">mini-site de l’entreprise</a></li>
+                <li>{{ checklist.responded ? '✓' : '○' }} Répondre à une première demande en ligne</li>
+            </ul>
+            {% if not membership.company.siteShared %}
+                <form class="review-form" method="post" action="{{ path('company_preferences', {slug: membership.company.slug}) }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('company_preferences_' ~ membership.company.slug) }}">
+                    <button class="button button-quiet" name="operation" value="shared">J’ai partagé le mini-site</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+    </div>
+    {% if membership.role.value == 'owner' and status in ['trial', 'active'] %}
+        <form class="panel form-stack review-form" method="post" action="{{ path('company_preferences', {slug: membership.company.slug}) }}">
+            <div class="field"><label for="hours">Délai d’expiration des demandes (en heures)</label><input id="hours" name="hours" type="number" min="1" max="168" value="{{ membership.company.bookingTimeoutHours }}" required></div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('company_preferences_' ~ membership.company.slug) }}">
+            <button class="button button-quiet" name="operation" value="timeout">Mettre à jour le délai</button>
+        </form>
+    {% endif %}
+    {% if membership.role.value == 'owner' %}
+        <section class="panel review-form">
+            <h2>Exporter les données</h2>
+            <div class="button-row">
+                <a class="button button-quiet" href="{{ path('company_export', {slug: membership.company.slug, dataset: 'parc'}) }}">Parc CSV</a>
+                <a class="button button-quiet" href="{{ path('company_export', {slug: membership.company.slug, dataset: 'reservations'}) }}">Réservations CSV</a>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

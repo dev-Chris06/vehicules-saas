@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Contrat de location</title></head>
+<body style="font-family: DejaVu Sans; color: #132e27; margin: 24px">
+    <h1>Contrat de location</h1>
+    <p>Réservation n° {{ id }}</p>
+    <hr>
+    <p><strong>Loueur</strong> {{ contract.company }} · {{ contract.city }}</p>
+    <p><strong>Locataire</strong> {{ contract.client }}</p>
+    <p><strong>Véhicule</strong> {{ contract.vehicle }} · Immatriculation {{ contract.plate }}</p>
+    <p><strong>Période</strong> Du {{ contract.start }} au {{ contract.end }} (date de retour)</p>
+    <p><strong>Prix convenu</strong> {{ contract.price|number_format(0, ',', ' ') }} FCFA</p>
+    <p>Les parties conviennent directement des modalités de paiement, de caution et de remise du véhicule.</p>
+    <p>Conditions particulières</p>
+    <p>______________________________________________________________________</p>
+    <p style="margin-top: 48px">Signature du loueur ____________________ Signature du locataire ____________________</p>
+</body></html>

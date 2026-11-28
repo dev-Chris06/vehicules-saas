@@ -1,0 +1,27 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Documents · {{ booking.vehicle.name }}{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ companyView is defined ? path('booking_company', {slug: booking.vehicle.company.slug}) : path('booking_user') }}">← Réservations</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Documents</h1><p>{{ booking.vehicle.name }} · {{ booking.vehicle.company.name }}</p></div></header>
+    {{ include('booking/_flashes.html.twig') }}
+    <div class="detail-grid">
+        <section class="panel">
+            <h2>Documents partagés</h2>
+            <ul class="company-list">
+                {% for document in documents %}
+                    <li><a href="{{ companyView is defined ? path('company_document_download', {slug: booking.vehicle.company.slug, id: document.id}) : path('client_document_download', {id: document.id}) }}">{{ document.label }}</a></li>
+                {% else %}<li>Aucun document partagé.</li>{% endfor %}
+            </ul>
+        </section>
+        {% if canUpload and kinds %}
+            <form class="panel form-stack" method="post" enctype="multipart/form-data">
+                <h2>Déposer un document</h2>
+                <div class="field"><label for="kind">Type</label><select id="kind" name="kind">{% for key, label in kinds %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+                <div class="field"><label for="document">Document (8 Mo maximum)</label><input type="file" id="document" name="document" accept="application/pdf,image/jpeg,image/png" required></div>
+                <label class="checkbox-field"><input type="checkbox" name="consent" value="yes" required> J’autorise le partage de ce document avec {{ booking.vehicle.company.name }} pour cette location.</label>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking_document_' ~ booking.id) }}">
+                <button class="button button-primary">Partager le document</button>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

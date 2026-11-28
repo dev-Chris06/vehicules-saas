@@ -1,0 +1,15 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Demandes d’achat · {{ company.name }}{% endblock %}
+{% block workspace %}
+    <a class="back-link" href="{{ path('company_show', {slug: company.slug}) }}">← {{ company.name }}</a>
+    <header class="page-heading" data-motion="intro"><div><h1>Demandes d’achat</h1></div></header>
+    <div class="review-list">
+        {% for lead in leads %}
+            <section class="panel">
+                <h2><a href="{{ path('fleet_edit', {slug: company.slug, id: lead.vehicle.id}) }}">{{ lead.vehicle.name }}</a></h2>
+                <p class="vehicle-description">{{ lead.message }}</p>
+                <p>{{ lead.client.name }} · <a href="tel:{{ lead.client.phone }}">{{ lead.client.phone }}</a></p>
+            </section>
+        {% else %}<p class="empty-state">Aucune demande d’achat.</p>{% endfor %}
+    </div>
+{% endblock %}

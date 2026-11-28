@@ -1,0 +1,21 @@
+{% extends 'security/layout.html.twig' %}
+{% block title %}Mot de passe oublié{% endblock %}
+{% block auth_content %}
+    <h1 id="auth-title">{{ verifying ? 'Nouveau mot de passe' : 'Mot de passe oublié' }}</h1>
+    <p class="muted introduction">{{ verifying ? 'Si cet identifiant correspond à un compte, un code lui a été envoyé.' : 'Saisis l’adresse e-mail ou le téléphone vérifié associé à ton compte.' }}</p>
+    {% for code in app.flashes('local_reset_code') %}<p class="notice" role="status">Code de test local <strong data-local-reset-code>{{ code }}</strong></p>{% endfor %}
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form-stack">
+        {% if verifying %}
+            <div class="field"><label for="code">Code de vérification</label><input id="code" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" required></div>
+            <div class="field"><label for="password">Nouveau mot de passe</label><input id="password" name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required></div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('reset_verify') }}">
+            <button class="button button-primary">Changer le mot de passe</button>
+        {% else %}
+            <div class="field"><label for="identifier">Adresse e-mail ou téléphone</label><input id="identifier" name="identifier" maxlength="254" autocomplete="username" required></div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('password_reset') }}">
+            <button class="button button-primary">Recevoir le code</button>
+        {% endif %}
+    </form>
+    <p class="switch-link"><a href="{{ path(verifying ? 'password_reset' : 'app_login') }}">{{ verifying ? 'Recommencer' : 'Retour à la connexion' }}</a></p>
+{% endblock %}

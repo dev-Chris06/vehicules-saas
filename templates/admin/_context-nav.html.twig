@@ -1,0 +1,10 @@
+<aside class="context-sidebar">
+    <div class="context-company">
+        <span class="context-avatar" aria-hidden="true">A</span><strong>Administration</strong>
+    </div>
+    <nav class="context-nav" aria-label="Espace administration">
+        {% for page, label in {admin_companies: 'Dossiers entreprises', admin_subscriptions: 'Abonnements', admin_reviews: 'Avis', admin_reports: 'Signalements'} %}
+            <a href="{{ path(page) }}"{% if app.current_route == page or (page == 'admin_subscriptions' and app.current_route starts with 'admin_subscription_') %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+</aside>

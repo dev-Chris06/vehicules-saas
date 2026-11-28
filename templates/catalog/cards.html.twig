@@ -1,0 +1,37 @@
+<ul class="vehicle-grid">
+    {% for vehicle in vehicles %}
+        <li data-reveal>
+            <a class="vehicle-card" href="{{ path('catalog_vehicle', (listingParams|default({}))|merge({id: vehicle.id})) }}">
+                <span class="vehicle-card-media">
+                    <img loading="lazy" src="{{ path('catalog_photo', {id: vehicle.id, name: vehicle.photos|first}) }}" alt="{{ vehicle.name }}" width="400" height="260">
+                    <span class="card-mode">{{ vehicle.mode|capitalize }}</span>
+                </span>
+                <span class="vehicle-card-content">
+                    <span class="vehicle-card-context">{{ vehicle.company.city }} <span aria-hidden="true">·</span> {{ vehicle.type }}</span>
+                    <strong class="vehicle-card-name">{{ vehicle.name }}</strong>
+                    <span class="vehicle-card-spec">{{ vehicle.year }}<span aria-hidden="true"> · </span>{{ vehicle.mileage|number_format(0, ',', ' ') }} km</span>
+                    <span class="vehicle-card-owner">{{ vehicle.company.name }} <span class="verified-sign" aria-label="Entreprise vérifiée">✓</span>{% if vehicle.company.slug starts with 'demo-' %} <span class="demo-chip">Démo</span>{% endif %}</span>
+                    <span class="vehicle-card-price">
+                        {% if vehicle.dailyRate and cardMode|default('') != 'vente' %}
+                            {% if rentalDates|default(null) %}
+                                <span><strong>{{ vehicle.estimate(rentalDates)|number_format(0, ',', ' ') }}</strong> FCFA <small>pour {{ rentalDates.days }} j · estimation</small></span>
+                            {% else %}
+                                <span><strong>{{ vehicle.dailyRate|number_format(0, ',', ' ') }}</strong> FCFA <small>/ jour</small></span>
+                            {% endif %}
+                        {% endif %}
+                        {% if vehicle.salePrice and cardMode|default('') != 'location' %}<span><strong>{{ vehicle.salePrice|number_format(0, ',', ' ') }}</strong> FCFA <small>à l’achat</small></span>{% endif %}
+                        <span class="card-arrow" aria-hidden="true">↗</span>
+                    </span>
+                </span>
+            </a>
+        </li>
+    {% else %}
+        <li class="catalog-empty empty-state">
+            <strong>Aucun véhicule ne correspond à ces critères.</strong>
+            {% if listingParams|default({}) %}
+                <p>Essaie une autre ville ou modifie les dates et le budget.</p>
+                <a class="button button-quiet" href="{{ path('catalog_index', clearParams|default({})) }}#resultats">Réinitialiser les filtres</a>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>

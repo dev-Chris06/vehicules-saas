@@ -1,0 +1,25 @@
+# .gitignore
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+###< symfony/framework-bundle ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+/node_modules/
+/vendor/
+
+# Variables d'environnement personnelles (ne jamais versionner)
+.env
+.env.dev
+.env.test
+.env.local
+.env.*.local

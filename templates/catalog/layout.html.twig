@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block page_class %}public-page{% endblock %}
+{% block body %}
+    <header class="site-bar catalog-header">
+        <div class="header-inner">
+            {{ include('ui/_brand.html.twig', {home: path('catalog_index')}) }}
+            <nav class="workspace-nav public-nav" aria-label="Navigation principale">
+                <a href="{{ path('catalog_index', {mode: 'location'}) }}">Louer</a>
+                <a href="{{ path('catalog_index', {mode: 'vente'}) }}">Acheter</a>
+            </nav>
+            <a class="button button-accent header-action" href="{{ path(app.user ? 'company_index' : 'app_login') }}">{{ app.user ? 'Mon espace' : 'Se connecter' }}</a>
+        </div>
+    </header>
+    {{ include('ui/_demo.html.twig') }}
+    <main id="contenu" class="workspace-main catalog-main">
+        {% block catalog %}{% endblock %}
+    </main>
+{% endblock %}

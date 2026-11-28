@@ -1,0 +1,82 @@
+{% extends 'catalog/layout.html.twig' %}
+
+{% block page_class %}public-page catalog-search-page{% endblock %}
+{% block title %}Location et vente de véhicules au Bénin{% endblock %}
+{% block catalog %}
+    {% set isHome = queryParams is empty and page == 1 %}
+    {% set fields = {city: filters.city, type: filters.type, q: filters.query, budget: filters.budget ? filters.budget|number_format(0, ',', ' ') ~ ' FCFA max.' : '', sort: filters.sort == 'price' ? 'Prix croissant' : ''} %}
+    {% set baseMode = queryParams|filter((value, key) => key in ['city', 'type', 'q']) %}
+    {% if isHome %}
+        <section class="discovery-hero" aria-labelledby="catalog-title">
+            <div class="discovery-copy" data-motion="intro">
+                <p class="hero-location">Cotonou et Abomey-Calavi</p>
+                <h1 id="catalog-title">Louez. Achetez.<br><span>Au Bénin.</span></h1>
+                <p>Voitures et motos proposées par des entreprises vérifiées.</p>
+                <a class="button button-accent" href="#recherche">Rechercher un véhicule <span aria-hidden="true">↘</span></a>
+            </div>
+            <figure class="discovery-photo">
+                <img data-motion="photo" src="/assets/cotonou-road-1200.webp" srcset="/assets/cotonou-road-700.webp 700w, /assets/cotonou-road-1200.webp 1200w" sizes="(max-width: 720px) 100vw, 54vw" width="1200" height="800" fetchpriority="high" alt="">
+            </figure>
+        </section>
+    {% else %}
+        <header class="results-heading" data-motion="intro"><h1>{{ filters.mode == 'location' ? 'Véhicules à louer' : (filters.mode == 'vente' ? 'Véhicules à acheter' : 'Rechercher un véhicule') }}</h1></header>
+    {% endif %}
+
+    <section class="search-module" id="recherche" data-motion="intro" data-motion-delay aria-label="Rechercher des véhicules">
+        <nav class="intent-switch" aria-label="Type de recherche">
+            {% for key, label in {location: 'Louer', vente: 'Acheter', '': 'Tout voir'} %}
+                <a href="{{ path('catalog_index', key ? baseMode|merge({mode: key}) : baseMode) }}#recherche" {% if filters.mode == key %}aria-current="true"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        <form class="search-form {{ filters.mode == 'vente' ? 'search-form-sale' : '' }}" action="{{ path('catalog_index') }}#resultats" method="get">
+            {% if filters.mode %}<input type="hidden" name="mode" value="{{ filters.mode }}">{% endif %}
+            <div class="search-essential">
+                <div class="field"><label for="city">Ville</label><select id="city" name="city"><option value="">Toutes les villes</option>{% for city in cities %}<option {% if city == filters.city %}selected{% endif %}>{{ city }}</option>{% endfor %}</select></div>
+                {% if filters.mode != 'vente' %}
+                    <div class="field search-date"><label for="start">Départ</label><input id="start" name="start" type="date" min="{{ today }}" value="{{ filters.start }}" {% if datesError %}aria-describedby="dates-error" aria-invalid="true"{% endif %}></div>
+                    <div class="field search-date"><label for="end">Retour</label><input id="end" name="end" type="date" min="{{ today }}" value="{{ filters.end }}" {% if datesError %}aria-describedby="dates-error" aria-invalid="true"{% endif %}></div>
+                {% else %}
+                    <div class="field"><label for="sale-query">Marque ou modèle</label><input id="sale-query" name="q" value="{{ filters.query }}" placeholder="Ex. Toyota Yaris" maxlength="80"></div>
+                {% endif %}
+                <button class="button button-primary search-submit" type="submit">Rechercher <span aria-hidden="true">↗</span></button>
+            </div>
+            {% if datesError %}<p class="notice notice-error" id="dates-error" role="alert">{{ datesError }}</p>{% endif %}
+            <details class="advanced-search">
+                <summary>Filtres et tri <span aria-hidden="true">+</span></summary>
+                <div class="advanced-fields">
+                    {% if filters.mode != 'vente' %}<div class="field"><label for="q">Marque ou modèle</label><input id="q" name="q" value="{{ filters.query }}" placeholder="Ex. Toyota Yaris" maxlength="80"></div>{% endif %}
+                    <div class="field"><label for="type">Type</label><select id="type" name="type"><option value="">Tous les types</option>{% for type in types %}<option {% if type == filters.type %}selected{% endif %}>{{ type }}</option>{% endfor %}</select></div>
+                    <div class="field"><label for="budget">Budget max. (FCFA{% if filters.mode == 'location' %} / jour{% endif %})</label><input id="budget" name="budget" type="number" min="0" value="{{ filters.budget ?: '' }}"></div>
+                    {% if filters.mode %}<div class="field"><label for="sort">Trier par</label><select id="sort" name="sort"><option value="">Plus récents</option><option value="price" {% if filters.sort == 'price' %}selected{% endif %}>Prix croissant</option></select></div>{% endif %}
+                    <button class="button button-quiet" type="submit">Appliquer les filtres</button>
+                </div>
+            </details>
+        </form>
+    </section>
+
+    <section id="resultats" class="catalog-results" aria-labelledby="result-title">
+        <header class="result-bar">
+            <div><h2 id="result-title">Annonces{% if filters.city %} · {{ filters.city }}{% endif %}</h2>
+                {% if vehicles %}<p>{{ vehicles|length }} annonce{{ vehicles|length > 1 ? 's' : '' }} affichée{{ vehicles|length > 1 ? 's' : '' }}</p>{% endif %}
+            </div>
+        </header>
+        {% if fields|filter(value => value is not empty) or filters.start or filters.end %}
+            <ul class="applied-filters" aria-label="Filtres appliqués">
+                {% for key, label in fields|filter(value => value is not empty) %}
+                    <li><a href="{{ path('catalog_index', queryParams|filter((value, item) => item != key)) }}#resultats" aria-label="Retirer le filtre {{ label }}">{{ label }} <span aria-hidden="true">×</span></a></li>
+                {% endfor %}
+                {% if filters.start or filters.end %}
+                    <li><a href="{{ path('catalog_index', queryParams|filter((value, key) => key not in ['start', 'end'])) }}#resultats" aria-label="Retirer les dates">Dates{% if rentalDates %} · {{ rentalDates.from|date('d/m', 'Africa/Porto-Novo') }} – {{ rentalDates.until|date('d/m', 'Africa/Porto-Novo') }}{% endif %} <span aria-hidden="true">×</span></a></li>
+                {% endif %}
+            </ul>
+        {% endif %}
+        {{ include('catalog/cards.html.twig', {cardMode: filters.mode, listingParams: listingParams, rentalDates: rentalDates, clearParams: filters.mode ? {mode: filters.mode} : {}}) }}
+        {% if page > 1 or hasMore %}
+            <nav class="button-row pagination" aria-label="Pages">
+                {% if page > 1 %}<a class="button button-quiet" href="{{ path('catalog_index', queryParams|merge({page: page - 1})) }}#resultats">← Précédente</a>{% endif %}
+                <span class="muted">Page {{ page }}</span>
+                {% if hasMore %}<a class="button button-quiet" href="{{ path('catalog_index', queryParams|merge({page: page + 1})) }}#resultats">Suivante →</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

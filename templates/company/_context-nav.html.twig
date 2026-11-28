@@ -1,0 +1,22 @@
+{% set slug = membership.company.slug %}
+{% set agent = membership.role.value == 'agent' %}
+{% set route = app.current_route %}
+<aside class="context-sidebar">
+    <div class="context-company">
+        <span class="context-avatar" aria-hidden="true">{{ membership.company.name|first|upper }}</span>
+        <span><strong>{{ membership.company.name }}</strong><small>{{ membership.role.label }}</small></span>
+    </div>
+    <nav class="context-nav" aria-label="Espace de l’entreprise">
+        <a href="{{ path('company_show', {slug: slug}) }}" {% if route == 'company_show' %}aria-current="page"{% endif %}>Vue d’ensemble</a>
+        <a href="{{ path('booking_company', {slug: slug}) }}" {% if route == 'booking_company' or route starts with 'inspection_' or route == 'company_booking_documents' %}aria-current="page"{% endif %}>{{ agent ? 'Départs et retours' : 'Réservations' }}</a>
+        {% if not agent %}
+            <a href="{{ path('company_calendar', {slug: slug}) }}" {% if route == 'company_calendar' or route == 'booking_schedule' %}aria-current="page"{% endif %}>Planning</a>
+            <a href="{{ path('fleet_index', {slug: slug}) }}" {% if route starts with 'fleet_' %}aria-current="page"{% endif %}>Parc de véhicules</a>
+            <a href="{{ path('sale_leads', {slug: slug}) }}" {% if route == 'sale_leads' %}aria-current="page"{% endif %}>Demandes d’achat</a>
+        {% endif %}
+        {% if membership.role.value == 'owner' %}
+            <a href="{{ path('team_index', {slug: slug}) }}" {% if route == 'team_index' %}aria-current="page"{% endif %}>Équipe</a>
+            <a href="{{ path('subscription_index', {slug: slug}) }}" {% if route starts with 'subscription_' %}aria-current="page"{% endif %}>Abonnement</a>
+        {% endif %}
+    </nav>
+</aside>
