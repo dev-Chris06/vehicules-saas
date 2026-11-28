@@ -17,9 +17,7 @@
 /node_modules/
 /vendor/
 
-# Variables d'environnement personnelles (ne jamais versionner)
-.env
-.env.dev
-.env.test
+# Valeurs locales et secrets : ne jamais versionner
+# (.env, .env.dev et .env.test ne contiennent que des valeurs de développement non sensibles)
 .env.local
 .env.*.local
