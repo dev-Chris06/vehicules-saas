@@ -127,6 +127,7 @@ legend { padding: 0 0 1rem; font-size: 1.15rem; font-weight: 720; }
 
 .catalog-main { padding-top: 1.35rem; }
 .catalog-footer { max-width: 76rem; margin: 1rem auto 0; padding: 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+.workspace-footer { max-width: 88rem; }
 .catalog-footer p { max-width: 42rem; }
 .catalog-footer nav, .auth-legal { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .catalog-footer a, .auth-legal a { color: var(--muted); }

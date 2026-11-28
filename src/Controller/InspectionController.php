@@ -125,8 +125,19 @@ final class InspectionController extends AbstractController
     #[Route('/entreprises/{slug}/reservations/{id}/etat-des-lieux/{phase}/photos/{name}', name: 'inspection_photo', requirements: ['id' => '\d+', 'phase' => 'depart|retour', 'name' => '[a-f0-9]{40}\.webp'], methods: ['GET'])]
     public function photo(string $slug, int $id, string $phase, string $name, #[CurrentUser] User $user): Response
     {
-        [$booking, $membership] = $this->companyBooking($slug, $id, $user);
-        if ($membership->role === CompanyRole::Agent) {
+        $booking = $this->entityManager->createQueryBuilder()->select('booking', 'vehicle')->from(Booking::class, 'booking')
+            ->join('booking.vehicle', 'vehicle')->where('booking.id = :id')->setParameter('id', $id)
+            ->getQuery()->getOneOrNullResult();
+        if (!$booking instanceof Booking) {
+            throw $this->createNotFoundException();
+        }
+
+        $membership = $this->memberships->forUserAndCompanySlug($user, $slug);
+        $isClient = $booking->client?->getId() === $user->getId();
+        if (!$isClient && ($membership === null || $membership->company->getId() !== $booking->vehicle->company->getId())) {
+            throw $this->createNotFoundException();
+        }
+        if ($membership?->role === CompanyRole::Agent) {
             $this->assertAgentDate($booking, $phase);
         }
         $inspection = $this->inspection($booking, $phase);

@@ -11,7 +11,8 @@
             <nav class="workspace-nav" aria-label="Navigation principale">
                 <a href="{{ path('catalog_index') }}">Catalogue</a>
                 <a href="{{ path('company_index') }}"{% if app.current_route starts with 'company_' %} aria-current="true"{% endif %}>Mes entreprises</a>
-                <a href="{{ path('booking_user') }}"{% if app.current_route == 'booking_user' %} aria-current="true"{% endif %}>Mes demandes</a>
+                <a href="{{ path('booking_user') }}"{% if app.current_route in ['booking_user', 'booking_client_show', 'client_documents', 'review_create'] %} aria-current="true"{% endif %}>Mes demandes</a>
+                <a href="{{ path('client_profile') }}"{% if app.current_route == 'client_profile' %} aria-current="true"{% endif %}>Mon profil</a>
                 {% if is_granted('ROLE_PLATFORM_ADMIN') %}<a href="{{ path('admin_companies') }}"{% if adminArea %} aria-current="true"{% endif %}>Administration</a>{% endif %}
             </nav>
             <form method="post" action="{{ path('app_logout') }}">
@@ -40,4 +41,12 @@
             {% block workspace %}{% endblock %}
         </main>
     </div>
+    <footer class="catalog-footer workspace-footer">
+        <p>{{ legal.platform_name }}{% if legal.email %} · <a href="mailto:{{ legal.email }}">{{ legal.email }}</a>{% endif %}</p>
+        <nav aria-label="Informations légales">
+            <a href="{{ path('legal_terms') }}">Conditions générales</a>
+            <a href="{{ path('legal_privacy') }}">Confidentialité</a>
+            <a href="{{ path('legal_notice') }}">Mentions légales</a>
+        </nav>
+    </footer>
 {% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Demande · {{ booking.vehicle.name }}{% endblock %}
+{% block workspace %}
+    {% set status = booking.status.value %}
+    <a class="back-link" href="{{ path('booking_user') }}">← Mes demandes</a>
+    <header class="page-heading" data-motion="intro">
+        <div>
+            <h1>{{ booking.vehicle.name }}</h1>
+            <p>{{ booking.vehicle.company.name }} · {{ booking.vehicle.company.city }}</p>
+        </div>
+        <span class="role-pill">{{ status == 'sent' ? 'À traiter' : booking.status.label }}</span>
+    </header>
+    {{ include('booking/_flashes.html.twig') }}
+
+    <div class="detail-grid">
+        <section class="panel">
+            <h2>Réservation</h2>
+            {{ include('booking/_details.html.twig') }}
+            <dl class="data-list">
+                <div><dt>Statut</dt><dd>{{ status == 'sent' ? 'En attente de réponse' : booking.status.label }}</dd></div>
+                {% if booking.expiresAt and status == 'sent' %}<div><dt>Réponse attendue avant</dt><dd>{{ booking.expiresAt|date('d/m/Y à H:i', 'Africa/Porto-Novo') }}</dd></div>{% endif %}
+                <div><dt>Entreprise</dt><dd>{{ booking.vehicle.company.name }}</dd></div>
+                {% if booking.vehicle.company.phone %}<div><dt>Téléphone</dt><dd><a href="tel:{{ booking.vehicle.company.phone }}">{{ booking.vehicle.company.phone }}</a></dd></div>{% endif %}
+            </dl>
+        </section>
+
+        <section class="panel">
+            <h2>Documents et suite</h2>
+            <div class="button-row">
+                {% if status in ['accepted', 'ongoing', 'completed'] %}
+                    <a class="button button-quiet" href="{{ path('client_documents', {id: booking.id}) }}">Mes documents{% if documents %} ({{ documents }}){% endif %}</a>
+                {% endif %}
+                {% if inspections|filter(i => i.phase == 'depart')|length %}
+                    <a class="button button-quiet" href="{{ path('inspection_client_contract', {id: booking.id}) }}">Contrat PDF</a>
+                {% endif %}
+                {% if status == 'completed' %}
+                    <a class="button button-primary" href="{{ path('review_create', {id: booking.id}) }}">Laisser un avis</a>
+                {% endif %}
+            </div>
+            {% if status in ['sent', 'accepted'] %}
+                <form class="review-form" method="post" action="{{ path('booking_cancel', {id: booking.id}) }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking_cancel_' ~ booking.id) }}">
+                    <button class="button button-quiet" data-confirm="Annuler cette demande de réservation ?">Annuler la demande</button>
+                </form>
+            {% endif %}
+            <p class="switch-link"><a href="{{ path('report_submit', {type: 'booking', id: booking.id}) }}">Signaler un litige</a></p>
+        </section>
+    </div>
+
+    {% for inspection in inspections %}
+        <section class="panel review-form">
+            <h2>{{ inspection.phase == 'depart' ? 'État des lieux de départ' : 'État des lieux de retour' }}</h2>
+            <dl class="data-list">
+                <div><dt>Kilométrage</dt><dd>{{ inspection.mileage|number_format(0, ',', ' ') }} km</dd></div>
+                <div><dt>Carburant</dt><dd>{{ inspection.fuel }} %</dd></div>
+                {% if inspection.notes %}<div><dt>Remarques</dt><dd>{{ inspection.notes }}</dd></div>{% endif %}
+            </dl>
+            <div class="fleet-photos">
+                {% for photo in inspection.photos %}
+                    <div class="photo-tile"><img loading="lazy" src="{{ path('inspection_photo', {slug: booking.vehicle.company.slug, id: booking.id, phase: inspection.phase, name: photo}) }}" alt="Photo {{ loop.index }} de l’état des lieux"></div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+{% endblock %}

@@ -59,6 +59,25 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
+    public function updateProfile(string $name, ?string $email): void
+    {
+        $name = trim($name);
+        $email = $email === null ? null : mb_strtolower(trim($email));
+        $email = $email === '' ? null : $email;
+        if ($name === '' || mb_strlen($name) > 150) {
+            throw new \InvalidArgumentException('Le nom doit contenir entre 1 et 150 caractères.');
+        }
+        if ($email === null && $this->phone === null) {
+            throw new \InvalidArgumentException('Un téléphone ou une adresse e-mail est requis.');
+        }
+        if ($email !== null && (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
+            throw new \InvalidArgumentException('Adresse e-mail invalide.');
+        }
+
+        $this->name = $name;
+        $this->email = $email;
+    }
+
     public function getPhone(): ?string
     {
         return $this->phone;
@@ -76,7 +95,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getUserIdentifier(): string
     {
-        return $this->email ?? $this->phone;
+        // Le téléphone reste stable lorsque l’adresse e-mail est modifiée.
+        return $this->phone ?? $this->email;
     }
 
     public function getPassword(): string

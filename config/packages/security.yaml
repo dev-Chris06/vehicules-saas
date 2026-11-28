@@ -31,6 +31,7 @@ security:
         - { path: ^/signalements/, roles: ROLE_USER }
         - { path: ^/equipe/invitation/, roles: ROLE_USER }
         - { path: ^/mes-demandes(?:/|$), roles: ROLE_USER }
+        - { path: ^/mon-profil$, roles: ROLE_USER }
         - { path: ^/vehicules/\d+/(?:reserver|achat)$, roles: ROLE_USER }
         - { path: ^/administration(?:/|$), roles: ROLE_PLATFORM_ADMIN }
         - { path: ^/entreprises(?:/|$), roles: ROLE_USER }

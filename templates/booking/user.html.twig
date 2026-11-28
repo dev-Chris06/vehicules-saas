@@ -6,8 +6,9 @@
     <div class="review-list">
         {% for booking in bookings %}
             <section class="panel">
-                <div class="booking-heading"><h2>{{ booking.vehicle.name }}</h2><span class="role-pill">{{ booking.status.label }}</span></div>
+                <div class="booking-heading"><h2><a href="{{ path('booking_client_show', {id: booking.id}) }}">{{ booking.vehicle.name }}</a></h2><span class="role-pill">{{ booking.status.label }}</span></div>
                 {{ include('booking/_details.html.twig') }}
+                <a class="button button-quiet review-form" href="{{ path('booking_client_show', {id: booking.id}) }}">Voir le détail</a>
                 {% if booking.status.value in ['accepted', 'ongoing', 'completed'] %}
                     <a class="button button-quiet review-form" href="{{ path('client_documents', {id: booking.id}) }}">Documents</a>
                 {% endif %}
@@ -20,7 +21,7 @@
                 {% if booking.status.value in ['sent', 'accepted'] %}
                     <form class="review-form" method="post" action="{{ path('booking_cancel', {id: booking.id}) }}">
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('booking_cancel_' ~ booking.id) }}">
-                        <button class="button button-quiet">Annuler la demande</button>
+                        <button class="button button-quiet" data-confirm="Annuler cette demande de réservation ?">Annuler la demande</button>
                     </form>
                 {% endif %}
                 <p class="switch-link"><a href="{{ path('report_submit', {type: 'booking', id: booking.id}) }}">Signaler un litige</a></p>

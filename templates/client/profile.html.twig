@@ -1,0 +1,37 @@
+{% extends 'company/layout.html.twig' %}
+{% block title %}Mon profil{% endblock %}
+{% block workspace %}
+    <header class="page-heading" data-motion="intro">
+        <div><h1>Mon profil</h1><p>Ton nom et l’adresse e-mail utilisée pour les notifications.</p></div>
+    </header>
+    {{ include('booking/_flashes.html.twig') }}
+    {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+    <div class="detail-grid">
+        <form class="panel form-stack" method="post">
+            <div class="field">
+                <label for="name">Nom complet</label>
+                <input id="name" name="name" value="{{ values.name }}" maxlength="150" autocomplete="name" required>
+            </div>
+            <div class="field">
+                <label for="email">Adresse e-mail (facultatif)</label>
+                <input id="email" name="email" type="email" value="{{ values.email }}" maxlength="254" autocomplete="email">
+                <small>Elle sert aux notifications et à la connexion.</small>
+            </div>
+            <div class="field">
+                <label>Téléphone</label>
+                <input value="{{ user.phone }}" readonly aria-describedby="phone-state">
+                <small id="phone-state">{{ user.hasVerifiedPhone ? 'Numéro vérifié.' : 'Numéro non vérifié.' }}</small>
+            </div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('client_profile_' ~ user.id) }}">
+            <button class="button button-primary" type="submit">Enregistrer le profil</button>
+        </form>
+        <section class="panel">
+            <h2>Mes accès</h2>
+            <p class="muted">Retrouve tes demandes, tes documents de location et tes avis depuis ton espace client.</p>
+            <div class="button-row">
+                <a class="button button-quiet" href="{{ path('booking_user') }}">Mes demandes</a>
+                <a class="button button-quiet" href="{{ path('catalog_index') }}">Rechercher un véhicule</a>
+            </div>
+        </section>
+    </div>
+{% endblock %}

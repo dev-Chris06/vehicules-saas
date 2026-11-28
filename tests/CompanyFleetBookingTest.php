@@ -174,6 +174,23 @@ final class CompanyFleetBookingTest extends WebTestCase
             self::assertResponseStatusCodeSame(303);
             $departure = self::getContainer()->get(EntityManagerInterface::class)->getRepository(Inspection::class)->findOneBy(['booking' => $acceptedId, 'phase' => 'depart']);
             array_push($storedImages, ...$departure->photos);
+
+            $acceptedClientId = (int) $connection->fetchOne('SELECT client_id FROM vehicle_booking WHERE id = ?', [$acceptedId]);
+            $acceptedClient = $acceptedClientId === $firstClient->getId() ? $firstClient : $secondClient;
+            $otherClient = $acceptedClient === $firstClient ? $secondClient : $firstClient;
+
+            $browser->loginUser($acceptedClient);
+            $browser->request('GET', '/mes-demandes/'.$acceptedId);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('main', 'Contrat PDF');
+            self::assertSelectorTextContains('main', 'État des lieux de départ');
+            $browser->request('GET', $companyUrl.'/reservations/'.$acceptedId.'/etat-des-lieux/depart/photos/'.$departure->photos[0]);
+            self::assertResponseHeaderSame('Content-Type', 'image/webp');
+            $browser->loginUser($otherClient);
+            $browser->request('GET', '/mes-demandes/'.$acceptedId);
+            self::assertResponseStatusCodeSame(404);
+
+            $browser->loginUser($owner);
             $browser->request('GET', $companyUrl.'/parc');
             self::assertSelectorTextContains('main', 'En location');
             $browser->request('GET', $companyUrl.'/reservations/'.$acceptedId.'/contrat');

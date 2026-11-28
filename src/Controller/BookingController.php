@@ -125,6 +125,24 @@ final class BookingController extends AbstractController
         return $this->render('booking/user.html.twig', compact('bookings'));
     }
 
+    #[Route('/mes-demandes/{id}', name: 'booking_client_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function clientShow(int $id, #[CurrentUser] User $user): Response
+    {
+        $booking = $this->entityManager->createQueryBuilder()->select('booking', 'vehicle', 'company')
+            ->from(Booking::class, 'booking')->join('booking.vehicle', 'vehicle')->join('vehicle.company', 'company')
+            ->where('booking.id = :id AND booking.client = :client')
+            ->setParameter('id', $id)->setParameter('client', $user)
+            ->getQuery()->getOneOrNullResult();
+        if (!$booking instanceof Booking) {
+            throw $this->createNotFoundException();
+        }
+
+        $inspections = $this->entityManager->getRepository(Inspection::class)->findBy(['booking' => $booking], ['phase' => 'ASC']);
+        $documents = $this->entityManager->getRepository(BookingDocument::class)->count(['booking' => $booking]);
+
+        return $this->render('booking/client-show.html.twig', compact('booking', 'inspections', 'documents'));
+    }
+
     #[Route('/mes-demandes/{id}/annuler', name: 'booking_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function cancel(int $id, Request $request, #[CurrentUser] User $user): Response
     {
