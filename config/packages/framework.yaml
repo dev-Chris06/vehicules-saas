@@ -23,3 +23,7 @@ when@prod:
     framework:
         session:
             cookie_secure: true
+        # Renseigne les domaines réels dans TRUSTED_HOSTS (liste séparée par des virgules).
+        trusted_hosts: '%env(csv:TRUSTED_HOSTS)%'
+        # Adresses du proxy inverse, si l'application est derrière un proxy.
+        trusted_proxies: '%env(TRUSTED_PROXIES)%'
