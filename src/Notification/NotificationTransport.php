@@ -23,9 +23,9 @@ final class NotificationTransport
     ) {
     }
 
-    public function send(array $record): void
+    public function send(array $record, bool $force = false): void
     {
-        if (in_array($this->environment, ['test', 'dev'], true)) {
+        if (!$force && in_array($this->environment, ['test', 'dev'], true)) {
             return;
         }
 
