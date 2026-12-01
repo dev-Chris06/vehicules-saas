@@ -4,6 +4,8 @@ Cette plateforme permet aux entreprises de Cotonou et d’Abomey-Calavi de publi
 
 L’application utilise Symfony 7.4 LTS, Doctrine ORM, PostgreSQL et Twig. Le point d’entrée web est `public/index.php`. [Cahier des charges v1.2](cahier-des-charges-saas-vehicules-v1.2.md)
 
+**Statut :** en cours de développement, démarré fin novembre 2026. Il n’y a pas encore de démo publique ; les parcours principaux sont en place et une capture sera ajoutée quand ils seront terminés. **Fiche du projet :** [dev-chris06.github.io/projets/vehicules-saas.html](https://dev-chris06.github.io/projets/vehicules-saas.html).
+
 ## Démarrer en local
 
 ### Prérequis
