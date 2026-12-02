@@ -54,11 +54,17 @@ jobs:
       - name: Valider composer.json
         run: composer validate --no-check-publish
 
+      - name: Auditer les dépendances PHP verrouillées
+        run: composer audit --locked
+
       - name: Installer les dépendances PHP
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Installer les dépendances CSS
         run: npm ci
+
+      - name: Auditer les dépendances npm
+        run: npm audit --audit-level=moderate
 
       - name: Vérifier que le CSS compilé est à jour
         run: |
