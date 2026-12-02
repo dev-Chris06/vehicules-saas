@@ -2,9 +2,40 @@
 
 Cette plateforme permet aux entreprises de Cotonou et d’Abomey-Calavi de publier leurs voitures et motos, gérer leur parc et leur calendrier, recevoir des demandes de réservation ou d’achat, et produire des contrats de location et des états des lieux. Les clients et les entreprises règlent la location ou la vente directement entre eux. Le paiement traité par la plateforme concerne uniquement l’abonnement des entreprises, validé manuellement après règlement par mobile money.
 
-L’application utilise Symfony 7.4 LTS, Doctrine ORM, PostgreSQL et Twig. Le point d’entrée web est `public/index.php`. [Cahier des charges v1.2](cahier-des-charges-saas-vehicules-v1.2.md)
+Projet développé avec **Symfony 7.4 LTS, Doctrine ORM, PostgreSQL et Twig**,
+avec des styles Tailwind CSS. Le point d’entrée web est `public/index.php`.
 
-**Statut :** en cours de développement, démarré fin novembre 2026. Il n’y a pas encore de démo publique ; les parcours principaux sont en place et une capture sera ajoutée quand ils seront terminés. **Fiche du projet :** [dev-chris06.github.io/projets/vehicules-saas.html](https://dev-chris06.github.io/projets/vehicules-saas.html).
+[Présentation sur le portfolio](https://dev-chris06.github.io/projets/vehicules-saas.html) ·
+[Cahier des charges v1.2](cahier-des-charges-saas-vehicules-v1.2.md) ·
+[Tests et CI](https://github.com/dev-Chris06/vehicules-saas/actions/workflows/ci.yml) ·
+[Signaler une faille](SECURITY.md)
+
+**Statut :** projet en cours de développement, démarré fin novembre 2026.
+Les parcours principaux sont implémentés et testés avec des données fictives.
+Aucune démo publique n’est déployée. Le nom public du service reste à choisir.
+Ce README décrit le code de la branche `main` ; le cahier des charges contient
+aussi des objectifs à vérifier avant une mise en service.
+
+## Fonctionnalités
+
+| Parcours | Comportement actuel |
+|---|---|
+| Catalogue | Voitures et motos en location ou en vente ; recherche, filtres et disponibilité par dates. |
+| Entreprises | Inscription, vérification par l’administration, profil public et équipe avec rôles propriétaire, gestionnaire et agent. |
+| Parc | Fiches véhicules, tarifs, 3 à 10 photos pour publier, ordre des photos, maintenance et archivage. |
+| Réservations | Demandes en ligne, acceptation, refus, annulation, expiration et blocages manuels du calendrier. |
+| Disponibilité | Verrous applicatifs et contrainte PostgreSQL refusant les chevauchements entre locations acceptées, en cours et blocages. |
+| Location | Dépôt de documents privés, états des lieux de départ et de retour avec photos et contrat PDF. |
+| Vente | Demandes d’achat et suivi de leur statut ; règlement directement entre le client et l’entreprise. |
+| Abonnement | Essai, accès restreint à expiration, référence mobile money vérifiée manuellement et reçu PDF après validation. |
+| Administration | Vérification des entreprises, abonnements, signalements, modération et journal d’audit. |
+| Exploitation | File de notifications, rappels, purges, contrôle de santé et sauvegarde/restauration du stockage local. |
+
+La plateforme n’encaisse pas les paiements de location ou de vente. Elle ne
+vérifie pas automatiquement les transactions mobile money d’abonnement :
+l’administrateur contrôle la référence avant d’activer la période payée.
+Les notifications et les purges nécessitent des tâches planifiées ; leur
+présence dans le code ne configure pas l’ordonnanceur de l’hébergement.
 
 ## Démarrer en local
 
@@ -13,7 +44,15 @@ L’application utilise Symfony 7.4 LTS, Doctrine ORM, PostgreSQL et Twig. Le po
 - PHP 8.4 ou supérieur avec `ctype`, `fileinfo`, `gd` avec WebP, `iconv`, `mbstring`, `pdo_pgsql`, `dom`, `simplexml`, `xml` et `xmlwriter`. Utilise `composer check-platform-reqs` pour vérifier les exigences des dépendances installées.
 - Composer pour installer les dépendances PHP de `composer.lock`.
 - Un serveur PostgreSQL accessible avec l’extension `btree_gist`. PostgreSQL 16 est la version prévue par la configuration fournie.
-- Node.js et npm si tu modifies les styles. Le CSS compilé est déjà présent dans `public/assets/app.css`.
+- Node.js et npm si tu modifies les styles ; la CI utilise Node.js 22. Le CSS compilé est déjà présent dans `public/assets/app.css`.
+- Pour les sauvegardes : Bash, `tar`, `sha256sum` et les clients PostgreSQL `pg_dump` et `pg_restore`, de même version majeure que le serveur ciblé.
+
+Commence par récupérer le dépôt :
+
+```sh
+git clone https://github.com/dev-Chris06/vehicules-saas.git
+cd vehicules-saas
+```
 
 ### Première installation avec PostgreSQL local
 
@@ -28,6 +67,7 @@ L’application utilise Symfony 7.4 LTS, Doctrine ORM, PostgreSQL et Twig. Le po
 
    ```sh
    composer install
+   composer check-platform-reqs
    php bin/console doctrine:migrations:migrate --no-interaction
    ```
 
@@ -40,16 +80,6 @@ php -d variables_order=EGPCS -d upload_max_filesize=8M -d post_max_size=85M -S 1
 ```
 
 Ouvre [http://127.0.0.1:8000](http://127.0.0.1:8000). Arrête le serveur PHP avec `Ctrl+C`. Après une mise à jour qui ajoute des migrations, relance `php bin/console doctrine:migrations:migrate --no-interaction`. Les limites PHP permettent les envois de plusieurs photos de 8 Mo. L’application exige entre 3 et 10 photos pour publier un véhicule.
-
-### Raccourci sur le poste déjà configuré
-
-Si `var/local-runtime/start` existe, utilise ce raccourci depuis la racine du projet. Il démarre PostgreSQL si nécessaire, puis Symfony à la même adresse. Cette installation est locale au poste. Sur un nouveau clone, suis la procédure de première installation ci-dessus.
-
-```sh
-./var/local-runtime/start
-```
-
-Sur cette installation, préfixe les commandes Symfony et PHPUnit par `./var/local-runtime/php` à la place de `php` pour charger les extensions locales.
 
 ### PostgreSQL avec Docker Compose (facultatif)
 
@@ -74,6 +104,9 @@ php bin/console app:demo:seed
 ```
 
 La commande charge des entreprises, des véhicules, des réservations et des justificatifs fictifs. Elle affiche les identifiants de démonstration lors du premier chargement. Les comptes proposés sont `loueur@example.test`, `client@example.test`, `agent@example.test` et `admin-demo@example.test`. Le mot de passe de ces comptes fictifs est `VehiculesDemo2026!`.
+
+La commande est réservée au développement avec stockage local. Un second
+chargement détecte la démonstration existante et conserve les données présentes.
 
 ### Base de développement vide
 
@@ -103,8 +136,61 @@ La suite PHPUnit utilise PostgreSQL. Symfony ignore `.env.local` en environnemen
 ```sh
 php bin/console --env=test doctrine:database:create --if-not-exists
 php bin/console --env=test doctrine:migrations:migrate --no-interaction
+php bin/console --env=test doctrine:schema:validate
 php vendor/bin/phpunit
 ```
+
+Autres vérifications exécutées en CI :
+
+```sh
+composer validate --no-check-publish
+composer audit --locked
+npm audit --audit-level=moderate
+php bin/console lint:yaml config .github/workflows/ci.yml
+php bin/console lint:twig templates
+bash tests/deploy/restore.sh
+```
+
+Au **2 décembre 2026**, la [CI vérifiée](https://github.com/dev-Chris06/vehicules-saas/actions/runs/46942903273)
+sur PHP 8.4 et PostgreSQL 16 valide **18 tests PHPUnit et 283 assertions**,
+ainsi que **14 scénarios de restauration**, dont un cycle réel de sauvegarde
+et de restauration et l’annulation d’un échec SQL. Les audits Composer et npm
+ne remontent aucune alerte connue lors de ce passage. La CI bloque sur les
+alertes Composer et sur les alertes npm de niveau modéré ou supérieur, et
+vérifie que le CSS compilé correspond aux sources.
+
+Les tests couvrent notamment l’isolation entre entreprises et rôles, les
+documents privés, les réservations en conflit, les états des lieux, les PDF,
+l’expiration des accès et le refus d’une seconde validation du même paiement.
+Les tests HTTP utilisent le client de test Symfony ; ils ne remplacent pas
+les essais du rendu dans un navigateur sur téléphone. La CI ne valide pas
+la livraison réelle d’un SMS ou d’un e-mail ni un stockage S3 configuré chez
+un hébergeur.
+
+Sans configuration supplémentaire, `bash tests/deploy/restore.sh` exécute
+12 scénarios isolés avec des commandes simulées. Les deux scénarios PostgreSQL
+réels demandent une base dédiée **vide** dont le nom se termine par `_restore_test`,
+fournie dans `RESTORE_TEST_DATABASE_URL`, avec `psql` dans le `PATH`.
+`PG_BIN` permet de sélectionner le dossier de `pg_dump` et `pg_restore`.
+La CI utilise pour cela l’image `postgres:16`,
+identique à celle du serveur de test.
+
+## Architecture
+
+| Chemin | Rôle |
+|---|---|
+| `src/Controller/` | Parcours HTTP du catalogue, des entreprises, des clients et de l’administration. |
+| `src/Entity/` | Modèle métier : entreprises, véhicules, réservations, états des lieux et abonnements. |
+| `src/Identity/`, `src/Storage/`, `src/Fleet/` | Vérifications de contact, documents privés et traitement des photos. |
+| `src/Notification/`, `src/Command/` | File d’envoi et commandes d’exploitation. |
+| `templates/` | Pages Twig et modèles PDF. |
+| `migrations/` | Migrations Doctrine, dont la contrainte de disponibilité PostgreSQL. |
+| `assets/`, `public/` | Sources des styles, données de démonstration et point d’entrée web. |
+| `tests/`, `deploy/` | Tests applicatifs, régressions de restauration et scripts d’exploitation. |
+
+Les versions exactes sont verrouillées dans [composer.lock](composer.lock) et
+[package-lock.json](package-lock.json). Ajoute une nouvelle migration pour
+faire évoluer un schéma déjà utilisé ; conserve les migrations publiées.
 
 ## Exploitation
 
@@ -153,6 +239,12 @@ Renseigne aussi les variables des pages légales avant l’ouverture : `LEGAL_PL
 
 Les deux scripts lisent `DATABASE_URL` depuis l’environnement ou `.env.local`. Une variable déjà exportée prime sur les fichiers `.env`. Si `pg_dump` et `pg_restore` ne sont pas dans le `PATH`, renseigne `PG_BIN` avec le dossier des binaires PostgreSQL. La restauration remplace la base cible : arrête l’application et sauvegarde l’état courant avant de l’exécuter. `--database-only` restaure uniquement la base ; `--yes` supprime la confirmation interactive.
 
+Utilise les clients de même version majeure que le serveur de destination,
+par exemple PostgreSQL 16 pour l’environnement fourni. Une sauvegarde produite
+ou restaurée avec des outils plus récents peut contenir des commandes que ce
+serveur ne connaît pas. Les fichiers de sauvegarde ne sont pas chiffrés par
+ces scripts ; le manifeste SHA-256 sert à contrôler leur intégrité.
+
 La restauration vérifie le manifeste et prépare l’archive avant de remplacer
 entièrement `var/private` : les fichiers ajoutés après la sauvegarde ne sont pas
 conservés. La base est restaurée dans une transaction PostgreSQL. Si cette
@@ -168,7 +260,14 @@ PostgreSQL dédiée, pour vérifier une restauration et l’annulation d’un é
 
 Teste la restauration sur une base de recette avant chaque mise en production. Si les fichiers privés sont stockés sur S3, sauvegarde aussi le bucket : ces scripts ne couvrent que le stockage local.
 
-## Licence et sécurité
+## Aide, licence et sécurité
+
+Projet développé par [Christopher AHO GLELE](https://github.com/dev-Chris06).
+Pour un bug fonctionnel ou une proposition, ouvre une
+[issue](https://github.com/dev-Chris06/vehicules-saas/issues) avec le commit
+concerné, les étapes de reproduction et le résultat attendu. Utilise des
+données fictives dans les exemples et captures. Avant de proposer une
+modification, exécute les vérifications ci-dessus et décris les essais réalisés.
 
 Le code est propriétaire, tous droits réservés : voir [LICENSE](LICENSE). Une faille doit être signalée selon [SECURITY.md](SECURITY.md), jamais dans une issue publique.
 
