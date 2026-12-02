@@ -153,6 +153,19 @@ Renseigne aussi les variables des pages légales avant l’ouverture : `LEGAL_PL
 
 Les deux scripts lisent `DATABASE_URL` depuis l’environnement ou `.env.local`. Une variable déjà exportée prime sur les fichiers `.env`. Si `pg_dump` et `pg_restore` ne sont pas dans le `PATH`, renseigne `PG_BIN` avec le dossier des binaires PostgreSQL. La restauration remplace la base cible : arrête l’application et sauvegarde l’état courant avant de l’exécuter. `--database-only` restaure uniquement la base ; `--yes` supprime la confirmation interactive.
 
+La restauration vérifie le manifeste et prépare l’archive avant de remplacer
+entièrement `var/private` : les fichiers ajoutés après la sauvegarde ne sont pas
+conservés. La base est restaurée dans une transaction PostgreSQL. Si cette
+étape échoue, la transaction est annulée et les fichiers précédents sont remis
+en place. Une sauvegarde vide remet le stockage privé à vide. L’application et
+les tâches planifiées doivent rester arrêtées pendant toute l’opération ; une
+coupure brutale de l’appareil peut nécessiter une reprise manuelle. Le vidage
+du cache intervient après la restauration des données.
+
+Les régressions de restauration sont vérifiables avec
+`bash tests/deploy/restore.sh`. La CI complète ces scénarios avec une vraie base
+PostgreSQL dédiée, pour vérifier une restauration et l’annulation d’un échec SQL.
+
 Teste la restauration sur une base de recette avant chaque mise en production. Si les fichiers privés sont stockés sur S3, sauvegarde aussi le bucket : ces scripts ne couvrent que le stockage local.
 
 ## Licence et sécurité

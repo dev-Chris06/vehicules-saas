@@ -57,6 +57,7 @@ ARCHIVE="$BACKUP_DIR/private-$STAMP.tar.gz"
 MANIFEST="$BACKUP_DIR/manifest-$STAMP.sha256"
 [ -f "$DUMP" ] || { echo "Sauvegarde introuvable : $DUMP" >&2; exit 1; }
 [ -f "$MANIFEST" ] || { echo "Manifeste introuvable : $MANIFEST" >&2; exit 1; }
+[[ "$STAMP" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "Préfixe de sauvegarde invalide." >&2; exit 1; }
 
 (
     cd "$BACKUP_DIR"
@@ -75,13 +76,72 @@ if [ "$ASSUME_YES" -ne 1 ]; then
     [ "$answer" = "RESTAURER" ] || { echo "Restauration annulée."; exit 1; }
 fi
 
-echo "Restauration de la base…"
-"$pg_restore_bin" --dbname="$PG_URL" --clean --if-exists --no-owner --no-privileges "$DUMP"
+umask 077
+STAGING=""
+FILES_REPLACED=0
+HAD_PRIVATE=0
+DATABASE_RESTORED=0
+cleanup() {
+    local status=$?
+    trap - EXIT
+    if [ "$FILES_REPLACED" -eq 1 ] && [ "$DATABASE_RESTORED" -eq 0 ]; then
+        echo "Échec de la restauration : remise en place des fichiers précédents." >&2
+        if [ -d "$APP_DIR/var/private" ]; then
+            if ! mv "$APP_DIR/var/private" "$STAGING/failed-private"; then
+                echo "Reprise manuelle nécessaire ; fichiers conservés dans $STAGING." >&2
+                exit 1
+            fi
+        fi
+        if [ "$HAD_PRIVATE" -eq 1 ] && ! mv "$STAGING/previous-private" "$APP_DIR/var/private"; then
+            echo "Reprise manuelle nécessaire ; fichiers conservés dans $STAGING." >&2
+            exit 1
+        fi
+    fi
+    if [ -n "$STAGING" ]; then rm -rf -- "$STAGING"; fi
+    exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [ "$DATABASE_ONLY" -eq 0 ]; then
-    echo "Restauration des fichiers privés…"
-    tar -xzf "$ARCHIVE" -C "$APP_DIR"
+    # Extraire et contrôler toute l'archive avant de toucher aux données en place.
+    # Le répertoire temporaire reste sur le même système de fichiers que var/private.
+    mkdir -p "$APP_DIR/var"
+    [ ! -L "$APP_DIR/var/private" ] || { echo "var/private ne doit pas être un lien symbolique." >&2; exit 1; }
+    [ ! -e "$APP_DIR/var/private" ] || [ -d "$APP_DIR/var/private" ] || { echo "var/private doit être un dossier." >&2; exit 1; }
+    STAGING=$(mktemp -d "$APP_DIR/var/.restore-XXXXXXXX")
+    tar -tzf "$ARCHIVE" > "$STAGING/members"
+    while IFS= read -r member; do
+        case "$member" in
+            /*|../*|*/../*|*/..|..) echo "Chemin interdit dans la sauvegarde : $member" >&2; exit 1 ;;
+            .|./|var/|var/private|var/private/|var/private/*) ;;
+            *) echo "Contenu inattendu dans la sauvegarde : $member" >&2; exit 1 ;;
+        esac
+    done < "$STAGING/members"
+    # Les sauvegardes du stockage applicatif ne contiennent que dossiers et fichiers.
+    tar -tvzf "$ARCHIVE" > "$STAGING/details"
+    if ! awk 'substr($0, 1, 1) != "d" && substr($0, 1, 1) != "-" { exit 1 }' "$STAGING/details"; then
+        echo "Les liens et fichiers spéciaux ne sont pas acceptés dans la sauvegarde." >&2
+        exit 1
+    fi
+    mkdir "$STAGING/extracted"
+    tar -xzf "$ARCHIVE" -C "$STAGING/extracted" --no-same-owner --no-same-permissions
+    # Les anciennes sauvegardes d'un stockage absent contiennent seulement ./.
+    mkdir -p "$STAGING/extracted/var/private"
+
+    echo "Remplacement des fichiers privés…"
+    if [ -d "$APP_DIR/var/private" ]; then
+        mv "$APP_DIR/var/private" "$STAGING/previous-private"
+        HAD_PRIVATE=1
+    fi
+    FILES_REPLACED=1
+    mv "$STAGING/extracted/var/private" "$APP_DIR/var/private"
 fi
+
+echo "Restauration de la base…"
+"$pg_restore_bin" --dbname="$PG_URL" --clean --if-exists --no-owner --no-privileges --single-transaction "$DUMP"
+DATABASE_RESTORED=1
 
 echo "Vidage du cache…"
 "$PHP_BIN" bin/console cache:clear --no-warmup
